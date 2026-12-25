@@ -76,7 +76,7 @@
       </div>
 
       <form id="itemForm" class="grid grid-cols-1 md:grid-cols-2 gap-3 pt-1">
-        <input id="barcode" type="text" placeholder="รหัสอุปกรณ์" required class="border rounded-lg px-3 py-2 text-sm" />
+        <input id="barcode" type="text" placeholder="รหัสอุปกรณ์" required class="border rounded-lg px-3 py-2 text-sm font-mono" />
         <input id="name" type="text" placeholder="ชื่อ" required class="border rounded-lg px-3 py-2 text-sm" />
         <input id="type" type="text" placeholder="ประเภท" required class="border rounded-lg px-3 py-2 text-sm" />
         <input id="note" type="text" placeholder="หมายเหตุ" class="border rounded-lg px-3 py-2 text-sm" />
@@ -113,6 +113,7 @@
     let items = [];
     let scanner = null;
     let selectedFile = null;
+    let ocrBusy = false;
 
     const statusMsg = document.getElementById('statusMsg');
     const tableBody = document.getElementById('tableBody');
@@ -129,13 +130,26 @@
       );
       totalCount.textContent = `ทั้งหมด: ${filtered.length}`;
       tableBody.innerHTML = filtered.map(i => `
-        <tr class="border-b hover:bg-slate-50">
+        <tr class="border-b">
           <td class="p-2 font-mono">${i?.barcode || ''}</td>
           <td class="p-2">${i?.name || ''}</td>
           <td class="p-2">${i?.type || ''}</td>
           <td class="p-2">${i?.note || ''}</td>
         </tr>
       `).join('');
+    }
+
+    function loadDataJsonp() {
+      return new Promise((resolve, reject) => {
+        const cb = 'cb_' + Date.now();
+        const s = document.createElement('script');
+        const timer = setTimeout(() => { cleanup(); reject(new Error('timeout')); }, 8000);
+        function cleanup() { clearTimeout(timer); delete window[cb]; s.remove(); }
+        window[cb] = (data) => { cleanup(); resolve(data); };
+        s.src = API_URL + (API_URL.includes('?') ? '&' : '?') + 'callback=' + cb;
+        s.onerror = () => { cleanup(); reject(new Error('jsonp failed')); };
+        document.body.appendChild(s);
+      });
     }
 
     async function loadData() {
@@ -146,10 +160,17 @@
         items = Array.isArray(data) ? data : (Array.isArray(data?.data) ? data.data : []);
         renderTable();
         statusMsg.textContent = '';
-      } catch (err) {
-        items = [];
-        renderTable();
-        statusMsg.textContent = 'โหลดข้อมูลไม่สำเร็จ (ยังกรอก/บันทึกได้): ' + err.message;
+      } catch (_) {
+        try {
+          const data = await loadDataJsonp();
+          items = Array.isArray(data) ? data : (Array.isArray(data?.data) ? data.data : []);
+          renderTable();
+          statusMsg.textContent = '';
+        } catch (err) {
+          items = [];
+          renderTable();
+          statusMsg.textContent = 'โหลดข้อมูลไม่สำเร็จ (ยังกรอก/บันทึกได้): ' + err.message;
+        }
       }
     }
 
@@ -211,19 +232,12 @@
           Html5QrcodeSupportedFormats.EAN_8,
           Html5QrcodeSupportedFormats.UPC_A,
           Html5QrcodeSupportedFormats.UPC_E
-        ]
+        ],
+        videoConstraints: { facingMode: 'environment', width: { ideal: 1920 }, height: { ideal: 1080 } }
       };
 
-      config.videoConstraints = { facingMode: 'environment', width: { ideal: 1920 }, height: { ideal: 1080 } };
-
       try {
-        await inst.start(
-          { facingMode: 'environment' },
-          config,
-          (decodedText) => {
-            showFound(decodedText);
-          }
-        );
+        await inst.start({ facingMode: 'environment' }, config, (decodedText) => showFound(decodedText));
         setupFocus();
         liveTextLoop();
       } catch (_) {
@@ -275,18 +289,17 @@
       }
     });
 
-    // ตัดภาพเฉพาะในกรอบสแกน ขยาย 2 เท่า และแปลงเป็นขาวดำ เพื่อให้ OCR อ่านง่ายขึ้น
     function grabFrame() {
       const video = document.querySelector('#reader video');
-      if (!video || !video.videoWidth) return null;
+      if (!video || !video.videoWidth || !video.clientWidth) return null;
       const scale = video.videoWidth / video.clientWidth;
       const w = Math.min(300 * scale, video.videoWidth);
       const h = Math.min(140 * scale, video.videoHeight);
       const canvas = document.createElement('canvas');
-      canvas.width = w * 2;
-      canvas.height = h * 2;
+      canvas.width = Math.round(w * 2);
+      canvas.height = Math.round(h * 2);
       const ctx = canvas.getContext('2d');
-      ctx.filter = 'grayscale(1) contrast(1.5)';
+      ctx.filter = 'grayscale(1) contrast(1.6)';
       ctx.drawImage(video, (video.videoWidth - w) / 2, (video.videoHeight - h) / 2, w, h, 0, 0, canvas.width, canvas.height);
       return canvas;
     }
@@ -317,7 +330,7 @@
 
     function drawBoxes(found) {
       const video = document.querySelector('#reader video');
-      if (!video) return;
+      if (!video || !video.clientWidth) return;
       const scale = video.videoWidth / video.clientWidth;
       const left = (video.videoWidth - Math.min(300 * scale, video.videoWidth)) / 2;
       const top = (video.videoHeight - Math.min(140 * scale, video.videoHeight)) / 2;
@@ -330,9 +343,9 @@
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.textContent = code;
-        btn.className = 'absolute pointer-events-auto whitespace-nowrap rounded border-2 border-[#5eb6c9] bg-slate-900/85 px-1 text-xs font-mono text-white';
-        btn.style.left = (left + bbox.x0 / 2) / scale + 'px';
-        btn.style.top = (top + bbox.y0 / 2) / scale + 'px';
+        btn.className = 'absolute pointer-events-auto whitespace-nowrap rounded border-2 border-[#5eb6c9] bg-slate-900/90 px-1.5 text-xs font-mono text-white';
+        btn.style.left = Math.max(0, (left + bbox.x0 / 2) / scale) + 'px';
+        btn.style.top = Math.max(0, (top + bbox.y0 / 2) / scale) + 'px';
         btn.onclick = () => {
           barcodeInput.value = code;
           statusMsg.textContent = 'เลือกรหัสแล้ว: ' + code;
@@ -342,7 +355,6 @@
       });
     }
 
-    // อ่านข้อความจากกล้องวนไปเรื่อยๆ จนกว่าจะปิดกล้อง
     async function liveTextLoop() {
       if (typeof Tesseract === 'undefined') return;
       const id = ++loopId;
@@ -357,18 +369,17 @@
           if (frame) {
             const { data } = await worker.recognize(frame);
             if (id !== loopId) return;
-            const found = data.lines
-              .flatMap(line => {
-                const siemens = line.text.match(/6[A-Z]{2}7[\s\-]*[0-9A-Z]{3}[\s\-]*[0-9A-Z]{5}[\s\-]*[0-9A-Z]{4}/i);
-                if (siemens) return [{ code: siemens[0], bbox: line.bbox }];
-                return line.words
-                  .filter(word => word.confidence > 60)
-                  .map(word => ({ code: (word.text.match(/[A-Z0-9][A-Z0-9\-]{4,}/) || [])[0], bbox: word.bbox }))
-                  .filter(item => item.code);
-              });
-            if (found.length) drawBoxes(found.slice(0, 8));
+            const found = (data.lines || []).flatMap(line => {
+              const siemens = (line.text || '').match(/6[A-Z]{2}7[\s\-]*[0-9A-Z]{3}[\s\-]*[0-9A-Z]{5}[\s\-]*[0-9A-Z]{4}/i);
+              if (siemens) return [{ code: siemens[0].trim(), bbox: line.bbox }];
+              return (line.words || [])
+                .filter(word => word.confidence > 45)
+                .map(word => ({ code: ((word.text || '').match(/[A-Z0-9][A-Z0-9\-]{4,}/) || [])[0], bbox: word.bbox }))
+                .filter(item => item.code);
+            });
+            drawBoxes(found.slice(0, 8));
           }
-          await new Promise(resolve => setTimeout(resolve, 400));
+          await new Promise(resolve => setTimeout(resolve, 900));
         }
       } catch (err) {
         workerPromise = null;
@@ -425,11 +436,12 @@
     });
 
     ocrFromImageBtn.addEventListener('click', () => {
-      if (selectedFile) runOcr(selectedFile);
+      if (selectedFile && !ocrBusy) runOcr(selectedFile);
     });
 
     async function runOcr(source) {
       if (typeof Tesseract === 'undefined') return;
+      ocrBusy = true;
       const ocrBox = document.getElementById('ocrBox');
       const ocrStatus = document.getElementById('ocrStatus');
       const ocrChips = document.getElementById('ocrChips');
@@ -471,6 +483,8 @@
         }
       } catch (err) {
         ocrStatus.textContent = 'OCR ไม่สำเร็จ: ' + err.message;
+      } finally {
+        ocrBusy = false;
       }
     }
 
