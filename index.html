@@ -1,28 +1,221 @@
-<!DOCTYPE html>
-<html lang="th">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Dashboard รายการอุปกรณ์</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script src="https://unpkg.com/html5-qrcode"></script>
-  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
-</head>
-<body class="bg-slate-100 min-h-screen p-4">
-  <div class="max-w-4xl mx-auto space-y-4">
-    <div class="flex items-center justify-between">
-      <h1 class="text-xl font-bold text-slate-800">Dashboard รายการอุปกรณ์</h1>
-      <span id="totalCount" class="bg-blue-600 text-white text-sm px-3 py-1 rounded-full">ทั้งหมด: 0</span>
-    </div>
+<script>
+    const API_URL = 'https://script.google.com/macros/s/AKfycbzpFsh4JkOIkTlNQW0aFoh1RcCXNXI1PY82FcXqp3CjIU9YmAnRb8UR1gKI61sXlWoD8Q/exec';
+    let items = [];
+    let scanner = null;
+    let selectedFile = null;
 
-    <!-- ฟอร์มสแกน & บันทึก -->
-    <div class="bg-white rounded-xl shadow p-4 space-y-3">
-      <button id="scanBtn" type="button" class="w-full bg-emerald-600 text-white px-4 py-2.5 rounded-lg text-sm font-medium">
-        เปิดกล้องสแกนบาร์โค้ด / อ่านป้าย
-      </button>
+    const statusMsg = document.getElementById('statusMsg');
+    const tableBody = document.getElementById('tableBody');
+    const totalCount = document.getElementById('totalCount');
+    const searchInput = document.getElementById('search');
+    const barcodeInput = document.getElementById('barcode');
+    const cameraPanel = document.getElementById('cameraPanel');
+    const ocrFromImageBtn = document.getElementById('ocrFromImageBtn');
 
-      <!-- หน้าต่างกล้อง + แถบควบคุม (เลือกรูปอยู่ซ้ายล่าง) -->
-      <div id="cameraPanel" class="hidden bg-slate-900 rounded-xl overflow-hidden">
-        <div id="reader" class="w-full"></div>
-        <div class="flex items-center justify-between gap-2 p-2.5 bg-slate-800">
-          <button id="pickImageBtn" type="button" class="
+    function renderTable() {
+      const q = (searchInput?.value || '').trim().toLowerCase();
+      const list = Array.isArray(items) ? items : [];
+      const filtered = list.filter(i =>
+        [i?.barcode, i?.name, i?.type, i?.note].some(v => String(v || '').toLowerCase().includes(q))
+      );
+      if (totalCount) totalCount.textContent = `ทั้งหมด: ${filtered.length}`;
+      if (tableBody) {
+        tableBody.innerHTML = filtered.map(i => `
+          <tr class="border-b hover:bg-slate-50">
+            <td class="p-2 font-mono">${i?.barcode || ''}</td>
+            <td class="p-2">${i?.name || ''}</td>
+            <td class="p-2">${i?.type || ''}</td>
+            <td class="p-2">${i?.note || ''}</td>
+          </tr>
+        `).join('');
+      }
+    }
+
+    async function loadData() {
+      if (statusMsg) statusMsg.textContent = 'กำลังโหลดข้อมูล...';
+      try {
+        const res = await fetch(API_URL, { cache: 'no-store' });
+        const data = await res.json();
+        items = Array.isArray(data) ? data : (Array.isArray(data?.data) ? data.data : []);
+        renderTable();
+        if (statusMsg) statusMsg.textContent = '';
+      } catch (err) {
+        items = [];
+        renderTable();
+        if (statusMsg) statusMsg.textContent = 'โหลดข้อมูลไม่สำเร็จ (ยังกรอก/บันทึกได้): ' + err.message;
+      }
+    }
+
+    document.getElementById('itemForm')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const saveBtn = document.getElementById('saveBtn');
+      if (saveBtn) saveBtn.disabled = true;
+      if (statusMsg) statusMsg.textContent = 'กำลังบันทึก...';
+
+      const payload = {
+        barcode: barcodeInput.value.trim(),
+        name: document.getElementById('name').value.trim(),
+        type: document.getElementById('type').value.trim(),
+        note: document.getElementById('note').value.trim()
+      };
+
+      try {
+        await fetch(API_URL, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(payload)
+        });
+        e.target.reset();
+        document.getElementById('ocrBox')?.classList.add('hidden');
+        if (statusMsg) statusMsg.textContent = 'ส่งคำขอบันทึกเรียบร้อย! รอโหลดตาราง...';
+        setTimeout(loadData, 1500);
+      } catch (err) {
+        if (statusMsg) statusMsg.textContent = 'บันทึกไม่สำเร็จ: ' + err.message;
+      } finally {
+        if (saveBtn) saveBtn.disabled = false;
+      }
+    });
+
+    function ensureScanner() {
+      if (!scanner && typeof Html5Qrcode !== 'undefined') {
+        scanner = new Html5Qrcode('reader');
+      }
+      return scanner;
+    }
+
+    async function startLiveCamera() {
+      cameraPanel.classList.remove('hidden');
+      document.getElementById('scanBtn').classList.add('hidden');
+      const inst = ensureScanner();
+      if (!inst) {
+        statusMsg.textContent = 'ไม่พบไลบรารีสแกน แต่ยังกด "เลือกรูป" ด้านล่างได้';
+        return;
+      }
+
+      const config = {
+        fps: 15,
+        qrbox: { width: 300, height: 140 },
+        formatsToSupport: [
+          Html5QrcodeSupportedFormats.QR_CODE,
+          Html5QrcodeSupportedFormats.CODE_128,
+          Html5QrcodeSupportedFormats.CODE_39,
+          Html5QrcodeSupportedFormats.EAN_13,
+          Html5QrcodeSupportedFormats.EAN_8,
+          Html5QrcodeSupportedFormats.UPC_A,
+          Html5QrcodeSupportedFormats.UPC_E
+        ]
+      };
+
+      try {
+        await inst.start(
+          { facingMode: 'environment' },
+          config,
+          (decodedText) => {
+            barcodeInput.value = decodedText;
+            statusMsg.textContent = 'สแกนสำเร็จ: ' + decodedText;
+            stopCamera();
+          }
+        );
+      } catch (_) {
+        statusMsg.textContent = 'เปิดกล้องสดไม่ได้ แต่ยังกด "เลือกรูป" ด้านล่างได้';
+      }
+    }
+
+    async function stopCamera() {
+      if (scanner) {
+        try {
+          if (scanner.isScanning) await scanner.stop();
+        } catch (_) {}
+      }
+      cameraPanel.classList.add('hidden');
+      ocrFromImageBtn.classList.add('hidden');
+      document.getElementById('scanBtn').classList.remove('hidden');
+    }
+
+    document.getElementById('scanBtn')?.addEventListener('click', startLiveCamera);
+    document.getElementById('stopBtn')?.addEventListener('click', stopCamera);
+
+    document.getElementById('pickImageBtn')?.addEventListener('click', () => {
+      document.getElementById('imagePickerInput').click();
+    });
+
+    document.getElementById('imagePickerInput')?.addEventListener('change', async (e) => {
+      const file = e.target.files[0];
+      e.target.value = '';
+      if (!file) return;
+
+      selectedFile = file;
+      cameraPanel.classList.remove('hidden');
+      document.getElementById('scanBtn').classList.add('hidden');
+      ocrFromImageBtn.classList.remove('hidden');
+
+      if (scanner && scanner.isScanning) {
+        try { await scanner.stop(); } catch (_) {}
+      }
+
+      const inst = ensureScanner();
+      if (!inst) return;
+      try {
+        const decodedText = await inst.scanFile(file, true);
+        barcodeInput.value = decodedText;
+        statusMsg.textContent = 'สแกนจากรูปสำเร็จ: ' + decodedText;
+        stopCamera();
+      } catch (_) {
+        statusMsg.textContent = 'ไม่พบบาร์โค้ดในรูปนี้ กด "OCR หาตัวอักษร" ด้านล่างเพื่อดึงรหัส';
+      }
+    });
+
+    ocrFromImageBtn?.addEventListener('click', async () => {
+      if (!selectedFile || typeof Tesseract === 'undefined') return;
+      const ocrBox = document.getElementById('ocrBox');
+      const ocrStatus = document.getElementById('ocrStatus');
+      const ocrChips = document.getElementById('ocrChips');
+      const ocrRawText = document.getElementById('ocrRawText');
+
+      ocrBox.classList.remove('hidden');
+      ocrChips.innerHTML = '';
+      ocrRawText.textContent = '';
+      ocrStatus.textContent = 'กำลังหาตัวอักษรจากรูป...';
+
+      try {
+        const { data: { text } } = await Tesseract.recognize(selectedFile, 'eng', {
+          logger: m => {
+            if (m.status === 'recognizing text') {
+              ocrStatus.textContent = `กำลังหาตัวอักษร... ${Math.round(m.progress * 100)}%`;
+            }
+          }
+        });
+
+        const cleaned = (text || '').trim();
+        ocrRawText.textContent = cleaned || '(ไม่พบข้อความ)';
+
+        const siemensMatches = cleaned.match(/6[A-Z]{2}7[\s\-]*[0-9A-Z]{3}[\s\-]*[0-9A-Z]{5}[\s\-]*[0-9A-Z]{4}/gi) || [];
+        const codeMatches = cleaned.match(/[A-Z0-9][A-Z0-9\-]{5,}/g) || [];
+        const candidates = [...new Set([...siemensMatches, ...codeMatches].map(s => s.trim()))].slice(0, 8);
+
+        if (candidates.length > 0) {
+          ocrStatus.textContent = 'เจอตัวอักษรแล้ว แตะเลือกรหัสที่ตรงกับป้าย:';
+          barcodeInput.value = candidates[0];
+          candidates.forEach(code => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.textContent = code;
+            btn.className = 'bg-white border border-indigo-300 text-indigo-800 px-2.5 py-1 rounded-full text-xs font-mono hover:bg-indigo-100';
+            btn.onclick = () => { barcodeInput.value = code; };
+            ocrChips.appendChild(btn);
+          });
+        } else {
+          ocrStatus.textContent = 'หาตัวอักษรได้ไม่ชัด ลองดูข้อความเต็มด้านล่างหรือพิมพ์รหัสเองครับ';
+        }
+      } catch (err) {
+        ocrStatus.textContent = 'OCR ไม่สำเร็จ: ' + err.message;
+      }
+    });
+
+    document.getElementById('refreshBtn')?.addEventListener('click', loadData);
+    searchInput?.addEventListener('input', renderTable);
+
+    renderTable();
+    loadData();
+  </script>
