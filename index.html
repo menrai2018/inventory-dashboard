@@ -75,6 +75,29 @@
       0%, 100% { top: 14%; opacity: 0.4; }
       50% { top: 84%; opacity: 1; }
     }
+
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: .45rem;
+      padding: .3rem .7rem;
+      border-radius: 9999px;
+      font-size: .78rem;
+      font-weight: 600;
+      border: 1px solid rgba(255,255,255,.16);
+      background: rgba(15, 20, 32, .88);
+      color: #f1f5f9;
+      box-shadow: 0 6px 18px rgba(0,0,0,.35);
+    }
+    .status-dot { width: .45rem; height: .45rem; border-radius: 9999px; flex-shrink: 0; }
+    .status-idle .status-dot { background: #34d399; }
+    .status-busy { border-color: rgba(94,182,201,.65); color: #bae6fd; }
+    .status-busy .status-dot { background: #5eb6c9; animation: pulseDot 1s ease-in-out infinite; }
+    .status-ok { border-color: rgba(52,211,153,.65); background: rgba(6,78,59,.88); color: #d1fae5; }
+    .status-ok .status-dot { background: #34d399; }
+    .status-err { border-color: rgba(251,113,133,.75); background: rgba(136,19,55,.9); color: #ffe4e6; }
+    .status-err .status-dot { background: #fb7185; }
+    @keyframes pulseDot { 0%,100% { opacity: .35; } 50% { opacity: 1; } }
   </style>
 </head>
 <body class="min-h-screen p-4">
@@ -100,9 +123,9 @@
           <div id="focusRing" class="hidden pointer-events-none fixed z-40 h-14 w-14 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-[#5eb6c9]"></div>
           <div id="textOverlay" class="absolute z-10 overflow-hidden pointer-events-none"></div>
 
-          <div class="absolute top-2.5 left-2.5 z-20 flex items-center gap-2">
-            <span class="inline-flex items-center gap-1.5 rounded-full bg-slate-950/75 px-2.5 py-1 text-[11px] text-slate-200 backdrop-blur">
-              <span class="h-1.5 w-1.5 rounded-full bg-emerald-400"></span>
+          <div class="absolute top-2.5 left-2.5 z-20">
+            <span id="camBadge" class="status-badge status-idle backdrop-blur">
+              <span class="status-dot"></span>
               <span id="focusHint">แตะที่ภาพเพื่อโฟกัส</span>
             </span>
           </div>
@@ -159,7 +182,11 @@
           </button>
         </div>
       </form>
-      <p id="statusMsg" class="text-sm text-slate-400"></p>
+
+      <div id="statusMsg" class="hidden status-badge status-idle" role="status">
+        <span class="status-dot"></span>
+        <span id="statusText"></span>
+      </div>
     </div>
 
     <div class="panel rounded-xl shadow-lg p-4 space-y-3">
@@ -201,6 +228,8 @@
     let facingMode = 'environment';
 
     const statusMsg = document.getElementById('statusMsg');
+    const statusText = document.getElementById('statusText');
+    const camBadge = document.getElementById('camBadge');
     const tableBody = document.getElementById('tableBody');
     const totalCount = document.getElementById('totalCount');
     const searchInput = document.getElementById('search');
@@ -214,11 +243,33 @@
     const floatingRowMenu = document.getElementById('floatingRowMenu');
     const floatingEditBtn = document.getElementById('floatingEditBtn');
     const floatingDeleteBtn = document.getElementById('floatingDeleteBtn');
+    const focusHint = document.getElementById('focusHint');
+    const focusRing = document.getElementById('focusRing');
+    const zoomRow = document.getElementById('zoomRow');
+    const zoomInput = document.getElementById('zoom');
+    let ringTimer = null;
+
+    function setStatus(text, type = 'idle') {
+      const msg = String(text || '').trim();
+      if (!msg) {
+        statusMsg.classList.add('hidden');
+        statusText.textContent = '';
+        return;
+      }
+      statusText.textContent = msg;
+      statusMsg.className = `status-badge status-${type}`;
+      statusMsg.classList.remove('hidden');
+    }
+
+    function setCamStatus(text, type = 'idle') {
+      focusHint.textContent = text;
+      camBadge.className = `status-badge status-${type} backdrop-blur`;
+    }
 
     function fillBarcodeOnly(code) {
       barcodeInput.value = String(code || '').trim();
       nameInput.focus();
-      statusMsg.textContent = 'กรอกรหัสอุปกรณ์แล้ว: ' + barcodeInput.value;
+      setStatus('กรอกรหัสอุปกรณ์แล้ว: ' + barcodeInput.value, 'ok');
     }
 
     function escapeHtml(str) {
@@ -241,7 +292,7 @@
 
     cancelEditBtn.addEventListener('click', () => {
       resetEditMode();
-      statusMsg.textContent = 'ยกเลิกการแก้ไขแล้ว';
+      setStatus('ยกเลิกการแก้ไขแล้ว', 'idle');
     });
 
     function renderTable() {
@@ -307,7 +358,7 @@
       saveBtn.textContent = 'อัปเดตข้อมูล';
       cancelEditBtn.classList.remove('hidden');
       barcodeInput.focus();
-      statusMsg.textContent = `กำลังแก้ไขแถวที่ ${rowNum}`;
+      setStatus(`กำลังแก้ไขแถวที่ ${rowNum}`, 'busy');
     });
 
     floatingDeleteBtn.addEventListener('click', async () => {
@@ -318,7 +369,7 @@
       items = items.filter((x, idx) => (x?.row || (idx + 2)) !== rowNum);
       renderTable();
       if (editingRow === rowNum) resetEditMode();
-      statusMsg.textContent = 'ลบทิ้งแล้ว';
+      setStatus('กำลังซิงก์การลบทิ้ง...', 'busy');
 
       try {
         await fetch(API_URL, {
@@ -327,9 +378,10 @@
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
           body: JSON.stringify({ action: 'delete', row: rowNum })
         });
+        setStatus('ลบทิ้งแล้ว', 'ok');
         setTimeout(loadData, 400);
       } catch (err) {
-        statusMsg.textContent = 'ลบไม่สำเร็จ: ' + err.message;
+        setStatus('ลบไม่สำเร็จ: ' + err.message, 'err');
         loadData();
       }
     });
@@ -348,13 +400,14 @@
     }
 
     async function loadData() {
+      setStatus('กำลังโหลดข้อมูล...', 'busy');
       try {
         const data = await loadDataJsonp();
         items = Array.isArray(data) ? data : (Array.isArray(data?.data) ? data.data : []);
         renderTable();
-        statusMsg.textContent = '';
+        setStatus('', 'idle');
       } catch (err) {
-        statusMsg.textContent = 'โหลดข้อมูลไม่สำเร็จ: ' + err.message;
+        setStatus('โหลดข้อมูลไม่สำเร็จ: ' + err.message, 'err');
       }
     }
 
@@ -382,7 +435,7 @@
       renderTable();
       resetEditMode();
       document.getElementById('ocrBox').classList.add('hidden');
-      statusMsg.textContent = isEdit ? 'อัปเดตแล้ว' : 'บันทึกแล้ว';
+      setStatus(isEdit ? 'กำลังอัปเดต...' : 'กำลังบันทึก...', 'busy');
       saveBtn.disabled = false;
 
       try {
@@ -392,9 +445,10 @@
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
           body: JSON.stringify(payload)
         });
+        setStatus(isEdit ? 'อัปเดตแล้ว' : 'บันทึกแล้ว', 'ok');
         setTimeout(loadData, 400);
       } catch (err) {
-        statusMsg.textContent = 'ซิงก์ไม่สำเร็จ: ' + err.message;
+        setStatus('ซิงก์ไม่สำเร็จ: ' + err.message, 'err');
         loadData();
       }
     });
@@ -409,9 +463,10 @@
       ocrFromImageBtn.classList.add('hidden');
       cameraPanel.classList.remove('hidden');
       document.getElementById('scanBtn').classList.add('hidden');
+      setCamStatus('กำลังเปิดกล้อง...', 'busy');
       const inst = ensureScanner();
       if (!inst) {
-        statusMsg.textContent = 'ไม่พบไลบรารีสแกน แต่ยังกด "เลือกรูป" ด้านล่างได้';
+        setStatus('ไม่พบไลบรารีสแกน แต่ยังกด "เลือกรูป" ด้านล่างได้', 'err');
         return;
       }
       const config = {
@@ -442,15 +497,10 @@
         setupFocus();
         liveTextLoop();
       } catch (_) {
-        statusMsg.textContent = 'เปิดกล้องสดไม่ได้ แต่ยังกด "เลือกรูป" ด้านล่างได้';
+        setCamStatus('เปิดกล้องไม่ได้', 'err');
+        setStatus('เปิดกล้องสดไม่ได้ แต่ยังกด "เลือกรูป" ด้านล่างได้', 'err');
       }
     }
-
-    const focusHint = document.getElementById('focusHint');
-    const focusRing = document.getElementById('focusRing');
-    const zoomRow = document.getElementById('zoomRow');
-    const zoomInput = document.getElementById('zoom');
-    let ringTimer = null;
 
     async function applyCamera(setting) {
       try { await scanner.applyVideoConstraints({ advanced: [setting] }); return true; } catch (_) { return false; }
@@ -465,9 +515,12 @@
       const modes = caps.focusMode || [];
       const settings = (() => { try { return scanner.getRunningTrackSettings(); } catch (_) { return {}; } })();
       if (modes.includes('continuous')) applyCamera({ focusMode: 'continuous' });
-      focusHint.textContent = modes.includes('single-shot') || modes.includes('continuous')
-        ? 'แตะที่ภาพเพื่อโฟกัส'
-        : 'ขยับกล้องเข้า-ออกช้าๆ';
+      setCamStatus(
+        modes.includes('single-shot') || modes.includes('continuous')
+          ? 'แตะที่ภาพเพื่อโฟกัส'
+          : 'ขยับกล้องเข้า-ออกช้าๆ',
+        'idle'
+      );
       if (caps.zoom) {
         Object.assign(zoomInput, { min: caps.zoom.min, max: caps.zoom.max, step: caps.zoom.step || 0.1 });
         zoomInput.value = settings.zoom ?? caps.zoom.min;
@@ -526,6 +579,7 @@
       foundCode.textContent = 'จับได้: ' + code + ' (แตะเพื่อกรอก)';
       foundCode.dataset.code = code;
       foundCode.classList.remove('hidden');
+      setCamStatus('พบรหัสแล้ว', 'ok');
     }
 
     foundCode.addEventListener('click', () => {
@@ -568,11 +622,11 @@
       if (typeof Tesseract === 'undefined') return;
       const id = ++loopId;
       try {
-        focusHint.textContent = 'กำลังเตรียมตัวอ่านข้อความ...';
+        setCamStatus('กำลังเตรียมตัวอ่านข้อความ...', 'busy');
         workerPromise = workerPromise || Tesseract.createWorker('eng');
         const worker = await workerPromise;
         if (id !== loopId || !liveMode) return;
-        focusHint.textContent = 'แตะที่ภาพเพื่อโฟกัส';
+        setCamStatus('แตะที่ภาพเพื่อโฟกัส', 'idle');
         while (id === loopId && liveMode) {
           const frame = grabFrame();
           if (frame) {
@@ -592,7 +646,8 @@
         }
       } catch (err) {
         workerPromise = null;
-        focusHint.textContent = 'อ่านข้อความสดไม่ได้: ' + err.message;
+        setCamStatus('OCR สดขัดข้อง', 'err');
+        setStatus('อ่านข้อความสดไม่ได้: ' + err.message, 'err');
       }
     }
 
@@ -600,7 +655,7 @@
       liveMode = false;
       stopLiveText();
       zoomRow.classList.replace('flex', 'hidden');
-      focusHint.textContent = '';
+      setCamStatus('แตะที่ภาพเพื่อโฟกัส', 'idle');
       if (scanner) { try { if (scanner.isScanning) await scanner.stop(); } catch (_) {} }
       cameraPanel.classList.add('hidden');
       ocrFromImageBtn.classList.add('hidden');
@@ -619,7 +674,7 @@
       liveMode = false;
       stopLiveText();
       zoomRow.classList.replace('flex', 'hidden');
-      focusHint.textContent = '';
+      setCamStatus('โหมดรูปภาพ', 'idle');
       cameraPanel.classList.remove('hidden');
       document.getElementById('scanBtn').classList.add('hidden');
       ocrFromImageBtn.classList.remove('hidden');
@@ -627,7 +682,7 @@
       const inst = ensureScanner();
       if (!inst) return;
       try { showFound(await inst.scanFile(file, true)); }
-      catch (_) { statusMsg.textContent = 'ไม่พบบาร์โค้ดในรูปนี้ กด "OCR หาตัวอักษร" ด้านล่างเพื่อดึงรหัส'; }
+      catch (_) { setStatus('ไม่พบบาร์โค้ดในรูปนี้ กด "OCR หาตัวอักษร" ด้านล่างเพื่อดึงรหัส', 'busy'); }
     });
 
     ocrFromImageBtn.addEventListener('click', () => { if (selectedFile && !ocrBusy) runOcr(selectedFile); });
@@ -643,6 +698,7 @@
       ocrChips.innerHTML = '';
       ocrRawText.textContent = '';
       ocrStatus.textContent = 'กำลังหาตัวอักษรจากรูป...';
+      setStatus('กำลังอ่าน OCR...', 'busy');
       try {
         const { data: { text } } = await Tesseract.recognize(source, 'eng', {
           logger: m => { if (m.status === 'recognizing text') ocrStatus.textContent = `กำลังหาตัวอักษร... ${Math.round(m.progress * 100)}%`; }
@@ -654,6 +710,7 @@
         const candidates = [...new Set([...siemensMatches, ...codeMatches].map(s => s.trim()))].slice(0, 8);
         if (candidates.length > 0) {
           ocrStatus.textContent = 'เจอตัวอักษรแล้ว แตะเลือกรหัสที่ตรงกับป้าย:';
+          setStatus('พบรหัสจาก OCR แล้ว', 'ok');
           candidates.forEach(code => {
             const btn = document.createElement('button');
             btn.type = 'button';
@@ -664,9 +721,11 @@
           });
         } else {
           ocrStatus.textContent = 'หาตัวอักษรได้ไม่ชัด ลองดูข้อความเต็มด้านล่างหรือพิมพ์รหัสเองครับ';
+          setStatus('OCR อ่านไม่ชัด', 'err');
         }
       } catch (err) {
         ocrStatus.textContent = 'OCR ไม่สำเร็จ: ' + err.message;
+        setStatus('OCR ไม่สำเร็จ: ' + err.message, 'err');
       } finally {
         ocrBusy = false;
       }
