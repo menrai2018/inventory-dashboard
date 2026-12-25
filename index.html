@@ -46,9 +46,6 @@
         </div>
         <div class="px-2.5 pt-2 bg-slate-800 space-y-2">
           <p id="focusHint" class="text-xs text-slate-400"></p>
-          <label id="focusRow" class="hidden items-center gap-2 text-xs">โฟกัสเอง
-            <input id="focusDist" type="range" class="flex-1" />
-          </label>
           <label id="zoomRow" class="hidden items-center gap-2 text-xs">ซูม
             <input id="zoom" type="range" class="flex-1" />
           </label>
@@ -357,8 +354,6 @@
     }
 
     const focusHint = document.getElementById('focusHint');
-    const focusRow = document.getElementById('focusRow');
-    const focusDistInput = document.getElementById('focusDist');
     const focusRing = document.getElementById('focusRing');
     const zoomRow = document.getElementById('zoomRow');
     const zoomInput = document.getElementById('zoom');
@@ -376,34 +371,16 @@
       const caps = cameraCaps();
       const modes = caps.focusMode || [];
       const settings = (() => { try { return scanner.getRunningTrackSettings(); } catch (_) { return {}; } })();
-      const hasManual = modes.includes('manual') && caps.focusDistance;
-      if (hasManual) {
-        Object.assign(focusDistInput, {
-          min: caps.focusDistance.min ?? 0,
-          max: caps.focusDistance.max ?? 1,
-          step: caps.focusDistance.step || 0.01
-        });
-        focusDistInput.value = settings.focusDistance ?? focusDistInput.min;
-        focusRow.classList.replace('hidden', 'flex');
-      } else if (modes.includes('continuous')) {
-        applyCamera({ focusMode: 'continuous' });
-      }
-      focusHint.textContent = hasManual
-        ? 'ลากแถบ "โฟกัสเอง" หรือแตะที่ภาพเพื่อสั่งจุดโฟกัส'
-        : 'เบราว์เซอร์นี้ไม่เปิดโฟกัสเอง ลองใช้ซูมหรือขยับระยะกล้อง';
+      if (modes.includes('continuous')) applyCamera({ focusMode: 'continuous' });
+      focusHint.textContent = modes.includes('single-shot') || modes.includes('continuous')
+        ? 'แตะที่ภาพเพื่อโฟกัส'
+        : 'เบราว์เซอร์นี้สั่งโฟกัสไม่ได้ ลองขยับกล้องเข้า-ออกช้าๆ';
       if (caps.zoom) {
         Object.assign(zoomInput, { min: caps.zoom.min, max: caps.zoom.max, step: caps.zoom.step || 0.1 });
         zoomInput.value = settings.zoom ?? caps.zoom.min;
         zoomRow.classList.replace('hidden', 'flex');
       }
     }
-
-    focusDistInput.addEventListener('input', async () => {
-      const dist = Number(focusDistInput.value);
-      await applyCamera({ focusMode: 'manual' });
-      const ok = await applyCamera({ focusMode: 'manual', focusDistance: dist });
-      if (!ok) focusHint.textContent = 'กล้อง/เบราว์เซอร์นี้บล็อกการปรับระยะโฟกัสเอง';
-    });
 
     zoomInput.addEventListener('input', () => applyCamera({ zoom: Number(zoomInput.value) }));
 
@@ -418,12 +395,13 @@
 
       const x = Math.min(1, Math.max(0, (e.clientX - rect.left) / (rect.width || 1)));
       const y = Math.min(1, Math.max(0, (e.clientY - rect.top) / (rect.height || 1)));
-      const caps = cameraCaps();
-      const modes = caps.focusMode || [];
-      let applied = await applyCamera({ pointsOfInterest: [{ x, y }] });
-      if (modes.includes('single-shot')) applied = (await applyCamera({ focusMode: 'single-shot' })) || applied;
-      else if (!modes.includes('manual') && modes.includes('continuous')) applied = (await applyCamera({ focusMode: 'continuous' })) || applied;
-      if (!applied && !modes.includes('manual')) focusHint.textContent = 'เบราว์เซอร์นี้สั่งโฟกัสตามจุดไม่ได้ ลองซูมหรือขยับระยะกล้อง';
+      const modes = cameraCaps().focusMode || [];
+      await applyCamera({ pointsOfInterest: [{ x, y }] });
+      if (modes.includes('single-shot')) await applyCamera({ focusMode: 'single-shot' });
+      else if (modes.includes('manual') && modes.includes('continuous')) {
+        await applyCamera({ focusMode: 'manual' });
+        await applyCamera({ focusMode: 'continuous' });
+      }
     });
 
     function grabFrame() {
@@ -523,7 +501,6 @@
 
     async function stopCamera() {
       stopLiveText();
-      focusRow.classList.replace('flex', 'hidden');
       zoomRow.classList.replace('flex', 'hidden');
       focusHint.textContent = '';
       if (scanner) { try { if (scanner.isScanning) await scanner.stop(); } catch (_) {} }
@@ -542,7 +519,6 @@
       if (!file) return;
       selectedFile = file;
       stopLiveText();
-      focusRow.classList.replace('flex', 'hidden');
       zoomRow.classList.replace('flex', 'hidden');
       focusHint.textContent = '';
       cameraPanel.classList.remove('hidden');
