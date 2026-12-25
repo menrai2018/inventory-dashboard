@@ -80,9 +80,14 @@
         <input id="name" type="text" placeholder="ชื่อ" required class="border rounded-lg px-3 py-2 text-sm" />
         <input id="type" type="text" placeholder="ประเภท" required class="border rounded-lg px-3 py-2 text-sm" />
         <input id="note" type="text" placeholder="หมายเหตุ" class="border rounded-lg px-3 py-2 text-sm" />
-        <button type="submit" id="saveBtn" class="md:col-span-2 bg-[#5eb6c9] text-slate-900 font-semibold py-2 rounded-lg text-sm">
-          บันทึกข้อมูล
-        </button>
+        <div class="md:col-span-2 flex gap-2">
+          <button type="submit" id="saveBtn" class="flex-1 bg-[#5eb6c9] text-slate-900 font-semibold py-2 rounded-lg text-sm">
+            บันทึกข้อมูล
+          </button>
+          <button type="button" id="cancelEditBtn" class="hidden bg-[#3a455c] text-slate-200 px-4 py-2 rounded-lg text-sm">
+            ยกเลิก
+          </button>
+        </div>
       </form>
       <p id="statusMsg" class="text-sm text-slate-400"></p>
     </div>
@@ -100,6 +105,7 @@
               <th class="p-2">ชื่อ</th>
               <th class="p-2">ประเภท</th>
               <th class="p-2">หมายเหตุ</th>
+              <th class="p-2 w-12 text-right"></th>
             </tr>
           </thead>
           <tbody id="tableBody"></tbody>
@@ -114,6 +120,7 @@
     let scanner = null;
     let selectedFile = null;
     let ocrBusy = false;
+    let editingRow = null;
 
     const statusMsg = document.getElementById('statusMsg');
     const tableBody = document.getElementById('tableBody');
@@ -122,6 +129,27 @@
     const barcodeInput = document.getElementById('barcode');
     const cameraPanel = document.getElementById('cameraPanel');
     const ocrFromImageBtn = document.getElementById('ocrFromImageBtn');
+    const itemForm = document.getElementById('itemForm');
+    const saveBtn = document.getElementById('saveBtn');
+    const cancelEditBtn = document.getElementById('cancelEditBtn');
+
+    function escapeHtml(str) {
+      return String(str || '').replace(/[&<>"']/g, m => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[m]));
+    }
+
+    function resetEditMode() {
+      editingRow = null;
+      saveBtn.textContent = 'บันทึกข้อมูล';
+      cancelEditBtn.classList.add('hidden');
+      itemForm.reset();
+    }
+
+    cancelEditBtn.addEventListener('click', () => {
+      resetEditMode();
+      statusMsg.textContent = 'ยกเลิกการแก้ไขแล้ว';
+    });
 
     function renderTable() {
       const q = (searchInput.value || '').trim().toLowerCase();
@@ -129,15 +157,78 @@
         [i?.barcode, i?.name, i?.type, i?.note].some(v => String(v || '').toLowerCase().includes(q))
       );
       totalCount.textContent = `ทั้งหมด: ${filtered.length}`;
-      tableBody.innerHTML = filtered.map(i => `
-        <tr class="border-b">
-          <td class="p-2 font-mono">${i?.barcode || ''}</td>
-          <td class="p-2">${i?.name || ''}</td>
-          <td class="p-2">${i?.type || ''}</td>
-          <td class="p-2">${i?.note || ''}</td>
-        </tr>
-      `).join('');
+      tableBody.innerHTML = filtered.map((i, idx) => {
+        const rowNum = i?.row || (idx + 2);
+        return `
+          <tr class="border-b" data-row="${rowNum}">
+            <td class="p-2 font-mono">${escapeHtml(i?.barcode)}</td>
+            <td class="p-2">${escapeHtml(i?.name)}</td>
+            <td class="p-2">${escapeHtml(i?.type)}</td>
+            <td class="p-2">${escapeHtml(i?.note)}</td>
+            <td class="p-2 text-right relative">
+              <button type="button" class="row-menu-btn px-2 py-1 rounded hover:bg-[#3a455c]" aria-label="ตัวเลือก">⋮</button>
+              <div class="row-menu hidden absolute right-2 top-9 z-30 w-28 rounded-lg border border-[#3a455c] bg-[#1f2636] shadow-lg py-1 text-left text-xs">
+                <button type="button" class="edit-btn w-full px-3 py-1.5 hover:bg-[#2d374d]">แก้ไข</button>
+                <button type="button" class="delete-btn w-full px-3 py-1.5 text-rose-300 hover:bg-[#2d374d]">ลบทิ้ง</button>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join('');
     }
+
+    document.addEventListener('click', (e) => {
+      const menuBtn = e.target.closest('.row-menu-btn');
+      if (menuBtn) {
+        const menu = menuBtn.nextElementSibling;
+        const willOpen = menu.classList.contains('hidden');
+        document.querySelectorAll('.row-menu').forEach(m => m.classList.add('hidden'));
+        if (willOpen) menu.classList.remove('hidden');
+        return;
+      }
+      if (!e.target.closest('.row-menu')) {
+        document.querySelectorAll('.row-menu').forEach(m => m.classList.add('hidden'));
+      }
+    });
+
+    tableBody.addEventListener('click', async (e) => {
+      const tr = e.target.closest('tr[data-row]');
+      if (!tr) return;
+      const rowNum = Number(tr.dataset.row);
+
+      if (e.target.closest('.edit-btn')) {
+        const item = items.find((x, idx) => (x?.row || (idx + 2)) === rowNum);
+        if (!item) return;
+        editingRow = rowNum;
+        barcodeInput.value = item.barcode || '';
+        document.getElementById('name').value = item.name || '';
+        document.getElementById('type').value = item.type || '';
+        document.getElementById('note').value = item.note || '';
+        saveBtn.textContent = 'อัปเดตข้อมูล';
+        cancelEditBtn.classList.remove('hidden');
+        barcodeInput.focus();
+        statusMsg.textContent = `กำลังแก้ไขแถวที่ ${rowNum}`;
+        return;
+      }
+
+      if (e.target.closest('.delete-btn')) {
+        if (!confirm('ยืนยันลบทิ้งรายการนี้?')) return;
+        statusMsg.textContent = 'กำลังลบทิ้ง...';
+        try {
+          await fetch(API_URL, {
+            method: 'POST',
+            mode: 'no-cors',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({ action: 'delete', row: rowNum })
+          });
+          if (editingRow === rowNum) resetEditMode();
+          statusMsg.textContent = 'ส่งคำขอลบทิ้งแล้ว รออัปเดตตาราง...';
+          setTimeout(loadData, 1500);
+        } catch (err) {
+          statusMsg.textContent = 'ลบทิ้งไม่สำเร็จ: ' + err.message;
+        }
+      }
+    });
 
     function loadDataJsonp() {
       return new Promise((resolve, reject) => {
@@ -174,13 +265,14 @@
       }
     }
 
-    document.getElementById('itemForm').addEventListener('submit', async (e) => {
+    itemForm.addEventListener('submit', async (e) => {
       e.preventDefault();
-      const saveBtn = document.getElementById('saveBtn');
       saveBtn.disabled = true;
-      statusMsg.textContent = 'กำลังบันทึก...';
+      statusMsg.textContent = editingRow ? 'กำลังอัปเดต...' : 'กำลังบันทึก...';
 
       const payload = {
+        action: editingRow ? 'update' : 'create',
+        row: editingRow || undefined,
         barcode: barcodeInput.value.trim(),
         name: document.getElementById('name').value.trim(),
         type: document.getElementById('type').value.trim(),
@@ -194,9 +286,9 @@
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
           body: JSON.stringify(payload)
         });
-        e.target.reset();
+        resetEditMode();
         document.getElementById('ocrBox').classList.add('hidden');
-        statusMsg.textContent = 'ส่งคำขอบันทึกเรียบร้อย! รอโหลดตาราง...';
+        statusMsg.textContent = 'ส่งคำขอเรียบร้อย! รอโหลดตาราง...';
         setTimeout(loadData, 1500);
       } catch (err) {
         statusMsg.textContent = 'บันทึกไม่สำเร็จ: ' + err.message;
