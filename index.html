@@ -114,6 +114,11 @@
     </div>
   </div>
 
+  <div id="floatingRowMenu" class="hidden fixed z-50 w-28 rounded-lg border border-[#3a455c] bg-[#1f2636] shadow-xl py-1 text-left text-xs">
+    <button type="button" id="floatingEditBtn" class="w-full px-3 py-1.5 hover:bg-[#2d374d]">แก้ไข</button>
+    <button type="button" id="floatingDeleteBtn" class="w-full px-3 py-1.5 text-rose-300 hover:bg-[#2d374d]">ลบทิ้ง</button>
+  </div>
+
   <script>
     const API_URL = 'https://script.google.com/macros/s/AKfycbzpFsh4JkOIkTlNQW0aFoh1RcCXNXI1PY82FcXqp3CjIU9YmAnRb8UR1gKI61sXlWoD8Q/exec';
     let items = [];
@@ -121,6 +126,7 @@
     let selectedFile = null;
     let ocrBusy = false;
     let editingRow = null;
+    let activeMenuRow = null;
 
     const statusMsg = document.getElementById('statusMsg');
     const tableBody = document.getElementById('tableBody');
@@ -132,11 +138,19 @@
     const itemForm = document.getElementById('itemForm');
     const saveBtn = document.getElementById('saveBtn');
     const cancelEditBtn = document.getElementById('cancelEditBtn');
+    const floatingRowMenu = document.getElementById('floatingRowMenu');
+    const floatingEditBtn = document.getElementById('floatingEditBtn');
+    const floatingDeleteBtn = document.getElementById('floatingDeleteBtn');
 
     function escapeHtml(str) {
       return String(str || '').replace(/[&<>"']/g, m => ({
         '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
       }[m]));
+    }
+
+    function closeFloatingMenu() {
+      activeMenuRow = null;
+      floatingRowMenu.classList.add('hidden');
     }
 
     function resetEditMode() {
@@ -165,12 +179,8 @@
             <td class="p-2">${escapeHtml(i?.name)}</td>
             <td class="p-2">${escapeHtml(i?.type)}</td>
             <td class="p-2">${escapeHtml(i?.note)}</td>
-            <td class="p-2 text-right relative">
+            <td class="p-2 text-right">
               <button type="button" class="row-menu-btn px-2 py-1 rounded hover:bg-[#3a455c]" aria-label="ตัวเลือก">⋮</button>
-              <div class="row-menu hidden absolute right-2 top-9 z-30 w-28 rounded-lg border border-[#3a455c] bg-[#1f2636] shadow-lg py-1 text-left text-xs">
-                <button type="button" class="edit-btn w-full px-3 py-1.5 hover:bg-[#2d374d]">แก้ไข</button>
-                <button type="button" class="delete-btn w-full px-3 py-1.5 text-rose-300 hover:bg-[#2d374d]">ลบทิ้ง</button>
-              </div>
             </td>
           </tr>
         `;
@@ -180,53 +190,64 @@
     document.addEventListener('click', (e) => {
       const menuBtn = e.target.closest('.row-menu-btn');
       if (menuBtn) {
-        const menu = menuBtn.nextElementSibling;
-        const willOpen = menu.classList.contains('hidden');
-        document.querySelectorAll('.row-menu').forEach(m => m.classList.add('hidden'));
-        if (willOpen) menu.classList.remove('hidden');
+        const rowNum = Number(menuBtn.closest('tr[data-row]')?.dataset?.row);
+        if (!rowNum) return;
+        if (activeMenuRow === rowNum && !floatingRowMenu.classList.contains('hidden')) {
+          closeFloatingMenu();
+          return;
+        }
+        activeMenuRow = rowNum;
+        const rect = menuBtn.getBoundingClientRect();
+        floatingRowMenu.classList.remove('hidden');
+        const menuW = floatingRowMenu.offsetWidth || 112;
+        const menuH = floatingRowMenu.offsetHeight || 72;
+        const left = Math.max(8, Math.min(window.innerWidth - menuW - 8, rect.right - menuW));
+        const openUp = (window.innerHeight - rect.bottom) < (menuH + 12);
+        const top = openUp ? Math.max(8, rect.top - menuH - 4) : (rect.bottom + 4);
+        floatingRowMenu.style.left = left + 'px';
+        floatingRowMenu.style.top = top + 'px';
         return;
       }
-      if (!e.target.closest('.row-menu')) {
-        document.querySelectorAll('.row-menu').forEach(m => m.classList.add('hidden'));
-      }
+      if (!e.target.closest('#floatingRowMenu')) closeFloatingMenu();
     });
 
-    tableBody.addEventListener('click', async (e) => {
-      const tr = e.target.closest('tr[data-row]');
-      if (!tr) return;
-      const rowNum = Number(tr.dataset.row);
+    window.addEventListener('scroll', closeFloatingMenu, true);
+    window.addEventListener('resize', closeFloatingMenu);
 
-      if (e.target.closest('.edit-btn')) {
-        const item = items.find((x, idx) => (x?.row || (idx + 2)) === rowNum);
-        if (!item) return;
-        editingRow = rowNum;
-        barcodeInput.value = item.barcode || '';
-        document.getElementById('name').value = item.name || '';
-        document.getElementById('type').value = item.type || '';
-        document.getElementById('note').value = item.note || '';
-        saveBtn.textContent = 'อัปเดตข้อมูล';
-        cancelEditBtn.classList.remove('hidden');
-        barcodeInput.focus();
-        statusMsg.textContent = `กำลังแก้ไขแถวที่ ${rowNum}`;
-        return;
-      }
+    floatingEditBtn.addEventListener('click', () => {
+      const rowNum = activeMenuRow;
+      closeFloatingMenu();
+      if (!rowNum) return;
+      const item = items.find((x, idx) => (x?.row || (idx + 2)) === rowNum);
+      if (!item) return;
+      editingRow = rowNum;
+      barcodeInput.value = item.barcode || '';
+      document.getElementById('name').value = item.name || '';
+      document.getElementById('type').value = item.type || '';
+      document.getElementById('note').value = item.note || '';
+      saveBtn.textContent = 'อัปเดตข้อมูล';
+      cancelEditBtn.classList.remove('hidden');
+      barcodeInput.focus();
+      statusMsg.textContent = `กำลังแก้ไขแถวที่ ${rowNum}`;
+    });
 
-      if (e.target.closest('.delete-btn')) {
-        if (!confirm('ยืนยันลบทิ้งรายการนี้?')) return;
-        statusMsg.textContent = 'กำลังลบทิ้ง...';
-        try {
-          await fetch(API_URL, {
-            method: 'POST',
-            mode: 'no-cors',
-            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-            body: JSON.stringify({ action: 'delete', row: rowNum })
-          });
-          if (editingRow === rowNum) resetEditMode();
-          statusMsg.textContent = 'ส่งคำขอลบทิ้งแล้ว รออัปเดตตาราง...';
-          setTimeout(loadData, 1500);
-        } catch (err) {
-          statusMsg.textContent = 'ลบทิ้งไม่สำเร็จ: ' + err.message;
-        }
+    floatingDeleteBtn.addEventListener('click', async () => {
+      const rowNum = activeMenuRow;
+      closeFloatingMenu();
+      if (!rowNum || !confirm('ยืนยันลบทิ้งรายการนี้?')) return;
+      statusMsg.textContent = 'กำลังลบทิ้ง...';
+      try {
+        await fetch(API_URL, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action: 'delete', row: rowNum })
+        });
+        if (editingRow === rowNum) resetEditMode();
+        statusMsg.textContent = 'ส่งคำขอลบทิ้งแล้ว รออัปเดตตาราง...';
+        setTimeout(loadData, 1500);
+      } catch (err) {
+        statusMsg.textContent = 'ลบทิ้งไม่สำเร็จ: ' + err.message;
       }
     });
 
@@ -269,7 +290,6 @@
       e.preventDefault();
       saveBtn.disabled = true;
       statusMsg.textContent = editingRow ? 'กำลังอัปเดต...' : 'กำลังบันทึก...';
-
       const payload = {
         action: editingRow ? 'update' : 'create',
         row: editingRow || undefined,
@@ -278,7 +298,6 @@
         type: document.getElementById('type').value.trim(),
         note: document.getElementById('note').value.trim()
       };
-
       try {
         await fetch(API_URL, {
           method: 'POST',
@@ -298,9 +317,7 @@
     });
 
     function ensureScanner() {
-      if (!scanner && typeof Html5Qrcode !== 'undefined') {
-        scanner = new Html5Qrcode('reader');
-      }
+      if (!scanner && typeof Html5Qrcode !== 'undefined') scanner = new Html5Qrcode('reader');
       return scanner;
     }
 
@@ -312,7 +329,6 @@
         statusMsg.textContent = 'ไม่พบไลบรารีสแกน แต่ยังกด "เลือกรูป" ด้านล่างได้';
         return;
       }
-
       const config = {
         fps: 15,
         qrbox: { width: 300, height: 140 },
@@ -327,7 +343,6 @@
         ],
         videoConstraints: { facingMode: 'environment', width: { ideal: 1920 }, height: { ideal: 1080 } }
       };
-
       try {
         await inst.start({ facingMode: 'environment' }, config, (decodedText) => showFound(decodedText));
         setupFocus();
@@ -342,12 +357,7 @@
     const zoomInput = document.getElementById('zoom');
 
     async function applyCamera(setting) {
-      try {
-        await scanner.applyVideoConstraints({ advanced: [setting] });
-        return true;
-      } catch (_) {
-        return false;
-      }
+      try { await scanner.applyVideoConstraints({ advanced: [setting] }); return true; } catch (_) { return false; }
     }
 
     function cameraCaps() {
@@ -373,9 +383,8 @@
     document.getElementById('reader').addEventListener('click', async () => {
       if (!scanner || !scanner.isScanning) return;
       const modes = cameraCaps().focusMode || [];
-      if (modes.includes('single-shot')) {
-        await applyCamera({ focusMode: 'single-shot' });
-      } else if (modes.includes('manual') && modes.includes('continuous')) {
+      if (modes.includes('single-shot')) await applyCamera({ focusMode: 'single-shot' });
+      else if (modes.includes('manual') && modes.includes('continuous')) {
         await applyCamera({ focusMode: 'manual' });
         await applyCamera({ focusMode: 'continuous' });
       }
@@ -399,7 +408,6 @@
     const textOverlay = document.getElementById('textOverlay');
     let workerPromise = null;
     let loopId = 0;
-
     const foundCode = document.getElementById('foundCode');
 
     function showFound(code) {
@@ -438,11 +446,7 @@
         btn.className = 'absolute pointer-events-auto whitespace-nowrap rounded border-2 border-[#5eb6c9] bg-slate-900/90 px-1.5 text-xs font-mono text-white';
         btn.style.left = Math.max(0, (left + bbox.x0 / 2) / scale) + 'px';
         btn.style.top = Math.max(0, (top + bbox.y0 / 2) / scale) + 'px';
-        btn.onclick = () => {
-          barcodeInput.value = code;
-          statusMsg.textContent = 'เลือกรหัสแล้ว: ' + code;
-          stopCamera();
-        };
+        btn.onclick = () => { barcodeInput.value = code; statusMsg.textContent = 'เลือกรหัสแล้ว: ' + code; stopCamera(); };
         textOverlay.appendChild(btn);
       });
     }
@@ -483,11 +487,7 @@
       stopLiveText();
       zoomRow.classList.replace('flex', 'hidden');
       focusHint.textContent = '';
-      if (scanner) {
-        try {
-          if (scanner.isScanning) await scanner.stop();
-        } catch (_) {}
-      }
+      if (scanner) { try { if (scanner.isScanning) await scanner.stop(); } catch (_) {} }
       cameraPanel.classList.add('hidden');
       ocrFromImageBtn.classList.add('hidden');
       document.getElementById('scanBtn').classList.remove('hidden');
@@ -495,16 +495,12 @@
 
     document.getElementById('scanBtn').addEventListener('click', startLiveCamera);
     document.getElementById('stopBtn').addEventListener('click', stopCamera);
-
-    document.getElementById('pickImageBtn').addEventListener('click', () => {
-      document.getElementById('imagePickerInput').click();
-    });
+    document.getElementById('pickImageBtn').addEventListener('click', () => document.getElementById('imagePickerInput').click());
 
     document.getElementById('imagePickerInput').addEventListener('change', async (e) => {
       const file = e.target.files[0];
       e.target.value = '';
       if (!file) return;
-
       selectedFile = file;
       stopLiveText();
       zoomRow.classList.replace('flex', 'hidden');
@@ -512,24 +508,14 @@
       cameraPanel.classList.remove('hidden');
       document.getElementById('scanBtn').classList.add('hidden');
       ocrFromImageBtn.classList.remove('hidden');
-
-      if (scanner && scanner.isScanning) {
-        try { await scanner.stop(); } catch (_) {}
-      }
-
+      if (scanner && scanner.isScanning) { try { await scanner.stop(); } catch (_) {} }
       const inst = ensureScanner();
       if (!inst) return;
-      try {
-        const decodedText = await inst.scanFile(file, true);
-        showFound(decodedText);
-      } catch (_) {
-        statusMsg.textContent = 'ไม่พบบาร์โค้ดในรูปนี้ กด "OCR หาตัวอักษร" ด้านล่างเพื่อดึงรหัส';
-      }
+      try { showFound(await inst.scanFile(file, true)); }
+      catch (_) { statusMsg.textContent = 'ไม่พบบาร์โค้ดในรูปนี้ กด "OCR หาตัวอักษร" ด้านล่างเพื่อดึงรหัส'; }
     });
 
-    ocrFromImageBtn.addEventListener('click', () => {
-      if (selectedFile && !ocrBusy) runOcr(selectedFile);
-    });
+    ocrFromImageBtn.addEventListener('click', () => { if (selectedFile && !ocrBusy) runOcr(selectedFile); });
 
     async function runOcr(source) {
       if (typeof Tesseract === 'undefined') return;
@@ -538,28 +524,19 @@
       const ocrStatus = document.getElementById('ocrStatus');
       const ocrChips = document.getElementById('ocrChips');
       const ocrRawText = document.getElementById('ocrRawText');
-
       ocrBox.classList.remove('hidden');
       ocrChips.innerHTML = '';
       ocrRawText.textContent = '';
       ocrStatus.textContent = 'กำลังหาตัวอักษรจากรูป...';
-
       try {
         const { data: { text } } = await Tesseract.recognize(source, 'eng', {
-          logger: m => {
-            if (m.status === 'recognizing text') {
-              ocrStatus.textContent = `กำลังหาตัวอักษร... ${Math.round(m.progress * 100)}%`;
-            }
-          }
+          logger: m => { if (m.status === 'recognizing text') ocrStatus.textContent = `กำลังหาตัวอักษร... ${Math.round(m.progress * 100)}%`; }
         });
-
         const cleaned = (text || '').trim();
         ocrRawText.textContent = cleaned || '(ไม่พบข้อความ)';
-
         const siemensMatches = cleaned.match(/6[A-Z]{2}7[\s\-]*[0-9A-Z]{3}[\s\-]*[0-9A-Z]{5}[\s\-]*[0-9A-Z]{4}/gi) || [];
         const codeMatches = cleaned.match(/[A-Z0-9][A-Z0-9\-]{5,}/g) || [];
         const candidates = [...new Set([...siemensMatches, ...codeMatches].map(s => s.trim()))].slice(0, 8);
-
         if (candidates.length > 0) {
           ocrStatus.textContent = 'เจอตัวอักษรแล้ว แตะเลือกรหัสที่ตรงกับป้าย:';
           candidates.forEach(code => {
