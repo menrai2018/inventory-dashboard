@@ -1,4 +1,87 @@
-<script>
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dashboard รายการอุปกรณ์</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/html5-qrcode"></script>
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+</head>
+<body class="bg-slate-100 min-h-screen p-4">
+  <div class="max-w-4xl mx-auto space-y-4">
+    <div class="flex items-center justify-between">
+      <h1 class="text-xl font-bold text-slate-800">Dashboard รายการอุปกรณ์</h1>
+      <span id="totalCount" class="bg-blue-600 text-white text-sm px-3 py-1 rounded-full">ทั้งหมด: 0</span>
+    </div>
+
+    <div class="bg-white rounded-xl shadow p-4 space-y-3">
+      <button id="scanBtn" type="button" class="w-full bg-emerald-600 text-white px-4 py-2.5 rounded-lg text-sm font-medium">
+        เปิดกล้องสแกนบาร์โค้ด / อ่านป้าย
+      </button>
+
+      <div id="cameraPanel" class="hidden bg-slate-900 rounded-xl overflow-hidden">
+        <div id="reader" class="w-full"></div>
+        <div class="flex items-center justify-between gap-2 p-2.5 bg-slate-800">
+          <button id="pickImageBtn" type="button" class="bg-amber-500 text-slate-950 px-3.5 py-2 rounded-lg text-xs font-semibold">
+            เลือกรูป
+          </button>
+          <div class="flex items-center gap-2">
+            <button id="ocrFromImageBtn" type="button" class="hidden bg-indigo-600 text-white px-3.5 py-2 rounded-lg text-xs font-semibold">
+              OCR หาตัวอักษร
+            </button>
+            <button id="stopBtn" type="button" class="bg-slate-600 text-white px-3.5 py-2 rounded-lg text-xs font-medium">
+              ปิดกล้อง
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <input id="imagePickerInput" type="file" accept="image/*" class="hidden" />
+
+      <div id="ocrBox" class="hidden bg-slate-50 border rounded-lg p-3 space-y-2">
+        <p id="ocrStatus" class="text-xs font-medium text-indigo-700"></p>
+        <div id="ocrChips" class="flex flex-wrap gap-1.5"></div>
+        <details class="text-xs text-slate-600">
+          <summary class="cursor-pointer font-medium">ดูข้อความทั้งหมดที่อ่านได้</summary>
+          <pre id="ocrRawText" class="mt-1 whitespace-pre-wrap bg-white border rounded p-2 text-[11px] max-h-32 overflow-y-auto"></pre>
+        </details>
+      </div>
+
+      <form id="itemForm" class="grid grid-cols-1 md:grid-cols-2 gap-3 pt-1">
+        <input id="barcode" type="text" placeholder="รหัสอุปกรณ์" required class="border rounded-lg px-3 py-2 text-sm font-mono" />
+        <input id="name" type="text" placeholder="ชื่อ" required class="border rounded-lg px-3 py-2 text-sm" />
+        <input id="type" type="text" placeholder="ประเภท" required class="border rounded-lg px-3 py-2 text-sm" />
+        <input id="note" type="text" placeholder="หมายเหตุ" class="border rounded-lg px-3 py-2 text-sm" />
+        <button type="submit" id="saveBtn" class="md:col-span-2 bg-blue-600 text-white py-2 rounded-lg text-sm font-medium">
+          บันทึกข้อมูล
+        </button>
+      </form>
+      <p id="statusMsg" class="text-sm text-slate-600"></p>
+    </div>
+
+    <div class="bg-white rounded-xl shadow p-4 space-y-3">
+      <div class="flex gap-2">
+        <input id="search" type="text" placeholder="ค้นหารหัส / ชื่อ / ประเภท..." class="flex-1 border rounded-lg px-3 py-2 text-sm" />
+        <button id="refreshBtn" type="button" class="bg-slate-200 px-3 py-2 rounded-lg text-sm">รีเฟรช</button>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-sm text-left border-collapse">
+          <thead>
+            <tr class="border-b bg-slate-50">
+              <th class="p-2">รหัสอุปกรณ์</th>
+              <th class="p-2">ชื่อ</th>
+              <th class="p-2">ประเภท</th>
+              <th class="p-2">หมายเหตุ</th>
+            </tr>
+          </thead>
+          <tbody id="tableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script>
     const API_URL = 'https://script.google.com/macros/s/AKfycbzpFsh4JkOIkTlNQW0aFoh1RcCXNXI1PY82FcXqp3CjIU9YmAnRb8UR1gKI61sXlWoD8Q/exec';
     let items = [];
     let scanner = null;
@@ -13,44 +96,41 @@
     const ocrFromImageBtn = document.getElementById('ocrFromImageBtn');
 
     function renderTable() {
-      const q = (searchInput?.value || '').trim().toLowerCase();
-      const list = Array.isArray(items) ? items : [];
-      const filtered = list.filter(i =>
+      const q = (searchInput.value || '').trim().toLowerCase();
+      const filtered = (Array.isArray(items) ? items : []).filter(i =>
         [i?.barcode, i?.name, i?.type, i?.note].some(v => String(v || '').toLowerCase().includes(q))
       );
-      if (totalCount) totalCount.textContent = `ทั้งหมด: ${filtered.length}`;
-      if (tableBody) {
-        tableBody.innerHTML = filtered.map(i => `
-          <tr class="border-b hover:bg-slate-50">
-            <td class="p-2 font-mono">${i?.barcode || ''}</td>
-            <td class="p-2">${i?.name || ''}</td>
-            <td class="p-2">${i?.type || ''}</td>
-            <td class="p-2">${i?.note || ''}</td>
-          </tr>
-        `).join('');
-      }
+      totalCount.textContent = `ทั้งหมด: ${filtered.length}`;
+      tableBody.innerHTML = filtered.map(i => `
+        <tr class="border-b hover:bg-slate-50">
+          <td class="p-2 font-mono">${i?.barcode || ''}</td>
+          <td class="p-2">${i?.name || ''}</td>
+          <td class="p-2">${i?.type || ''}</td>
+          <td class="p-2">${i?.note || ''}</td>
+        </tr>
+      `).join('');
     }
 
     async function loadData() {
-      if (statusMsg) statusMsg.textContent = 'กำลังโหลดข้อมูล...';
+      statusMsg.textContent = 'กำลังโหลดข้อมูล...';
       try {
         const res = await fetch(API_URL, { cache: 'no-store' });
         const data = await res.json();
         items = Array.isArray(data) ? data : (Array.isArray(data?.data) ? data.data : []);
         renderTable();
-        if (statusMsg) statusMsg.textContent = '';
+        statusMsg.textContent = '';
       } catch (err) {
         items = [];
         renderTable();
-        if (statusMsg) statusMsg.textContent = 'โหลดข้อมูลไม่สำเร็จ (ยังกรอก/บันทึกได้): ' + err.message;
+        statusMsg.textContent = 'โหลดข้อมูลไม่สำเร็จ (ยังกรอก/บันทึกได้): ' + err.message;
       }
     }
 
-    document.getElementById('itemForm')?.addEventListener('submit', async (e) => {
+    document.getElementById('itemForm').addEventListener('submit', async (e) => {
       e.preventDefault();
       const saveBtn = document.getElementById('saveBtn');
-      if (saveBtn) saveBtn.disabled = true;
-      if (statusMsg) statusMsg.textContent = 'กำลังบันทึก...';
+      saveBtn.disabled = true;
+      statusMsg.textContent = 'กำลังบันทึก...';
 
       const payload = {
         barcode: barcodeInput.value.trim(),
@@ -67,13 +147,13 @@
           body: JSON.stringify(payload)
         });
         e.target.reset();
-        document.getElementById('ocrBox')?.classList.add('hidden');
-        if (statusMsg) statusMsg.textContent = 'ส่งคำขอบันทึกเรียบร้อย! รอโหลดตาราง...';
+        document.getElementById('ocrBox').classList.add('hidden');
+        statusMsg.textContent = 'ส่งคำขอบันทึกเรียบร้อย! รอโหลดตาราง...';
         setTimeout(loadData, 1500);
       } catch (err) {
-        if (statusMsg) statusMsg.textContent = 'บันทึกไม่สำเร็จ: ' + err.message;
+        statusMsg.textContent = 'บันทึกไม่สำเร็จ: ' + err.message;
       } finally {
-        if (saveBtn) saveBtn.disabled = false;
+        saveBtn.disabled = false;
       }
     });
 
@@ -133,14 +213,14 @@
       document.getElementById('scanBtn').classList.remove('hidden');
     }
 
-    document.getElementById('scanBtn')?.addEventListener('click', startLiveCamera);
-    document.getElementById('stopBtn')?.addEventListener('click', stopCamera);
+    document.getElementById('scanBtn').addEventListener('click', startLiveCamera);
+    document.getElementById('stopBtn').addEventListener('click', stopCamera);
 
-    document.getElementById('pickImageBtn')?.addEventListener('click', () => {
+    document.getElementById('pickImageBtn').addEventListener('click', () => {
       document.getElementById('imagePickerInput').click();
     });
 
-    document.getElementById('imagePickerInput')?.addEventListener('change', async (e) => {
+    document.getElementById('imagePickerInput').addEventListener('change', async (e) => {
       const file = e.target.files[0];
       e.target.value = '';
       if (!file) return;
@@ -166,7 +246,7 @@
       }
     });
 
-    ocrFromImageBtn?.addEventListener('click', async () => {
+    ocrFromImageBtn.addEventListener('click', async () => {
       if (!selectedFile || typeof Tesseract === 'undefined') return;
       const ocrBox = document.getElementById('ocrBox');
       const ocrStatus = document.getElementById('ocrStatus');
@@ -213,9 +293,11 @@
       }
     });
 
-    document.getElementById('refreshBtn')?.addEventListener('click', loadData);
-    searchInput?.addEventListener('input', renderTable);
+    document.getElementById('refreshBtn').addEventListener('click', loadData);
+    searchInput.addEventListener('input', renderTable);
 
     renderTable();
     loadData();
   </script>
+</body>
+</html>
