@@ -41,6 +41,7 @@
         <div class="relative">
           <div id="reader" class="w-full cursor-pointer"></div>
           <div id="textOverlay" class="absolute z-10 overflow-hidden pointer-events-none"></div>
+          <button id="foundCode" type="button" class="hidden absolute z-20 bottom-2 left-2 right-2 rounded-lg border-2 border-[#5eb6c9] bg-slate-900/90 px-3 py-2 text-sm text-white break-all"></button>
         </div>
         <div class="px-2.5 pt-2 bg-slate-800 space-y-2">
           <p id="focusHint" class="text-xs text-slate-400"></p>
@@ -75,7 +76,7 @@
       </div>
 
       <form id="itemForm" class="grid grid-cols-1 md:grid-cols-2 gap-3 pt-1">
-        <input id="barcode" type="text" placeholder="รหัสอุปกรณ์" required class="border rounded-lg px-3 py-2 text-sm font-mono" />
+        <input id="barcode" type="text" placeholder="รหัสอุปกรณ์" required class="border rounded-lg px-3 py-2 text-sm" />
         <input id="name" type="text" placeholder="ชื่อ" required class="border rounded-lg px-3 py-2 text-sm" />
         <input id="type" type="text" placeholder="ประเภท" required class="border rounded-lg px-3 py-2 text-sm" />
         <input id="note" type="text" placeholder="หมายเหตุ" class="border rounded-lg px-3 py-2 text-sm" />
@@ -220,9 +221,7 @@
           { facingMode: 'environment' },
           config,
           (decodedText) => {
-            barcodeInput.value = decodedText;
-            statusMsg.textContent = 'สแกนสำเร็จ: ' + decodedText;
-            stopCamera();
+            showFound(decodedText);
           }
         );
         setupFocus();
@@ -296,7 +295,22 @@
     let workerPromise = null;
     let loopId = 0;
 
+    const foundCode = document.getElementById('foundCode');
+
+    function showFound(code) {
+      foundCode.textContent = 'จับได้: ' + code + ' (แตะเพื่อกรอก)';
+      foundCode.dataset.code = code;
+      foundCode.classList.remove('hidden');
+    }
+
+    foundCode.addEventListener('click', () => {
+      barcodeInput.value = foundCode.dataset.code;
+      statusMsg.textContent = 'กรอกรหัสแล้ว: ' + foundCode.dataset.code;
+      stopCamera();
+    });
+
     function stopLiveText() {
+      foundCode.classList.add('hidden');
       loopId++;
       textOverlay.innerHTML = '';
     }
@@ -352,7 +366,7 @@
                   .map(word => ({ code: (word.text.match(/[A-Z0-9][A-Z0-9\-]{4,}/) || [])[0], bbox: word.bbox }))
                   .filter(item => item.code);
               });
-            drawBoxes(found.slice(0, 8));
+            if (found.length) drawBoxes(found.slice(0, 8));
           }
           await new Promise(resolve => setTimeout(resolve, 400));
         }
@@ -404,9 +418,7 @@
       if (!inst) return;
       try {
         const decodedText = await inst.scanFile(file, true);
-        barcodeInput.value = decodedText;
-        statusMsg.textContent = 'สแกนจากรูปสำเร็จ: ' + decodedText;
-        stopCamera();
+        showFound(decodedText);
       } catch (_) {
         statusMsg.textContent = 'ไม่พบบาร์โค้ดในรูปนี้ กด "OCR หาตัวอักษร" ด้านล่างเพื่อดึงรหัส';
       }
@@ -446,7 +458,6 @@
 
         if (candidates.length > 0) {
           ocrStatus.textContent = 'เจอตัวอักษรแล้ว แตะเลือกรหัสที่ตรงกับป้าย:';
-          barcodeInput.value = candidates[0];
           candidates.forEach(code => {
             const btn = document.createElement('button');
             btn.type = 'button';
