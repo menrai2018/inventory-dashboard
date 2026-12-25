@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dashboard รายการอุปกรณ์</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/html5-qrcode"></script>
+</head>
+<body class="bg-slate-100 min-h-screen p-4">
+  <div class="max-w-4xl mx-auto space-y-4">
+    <div class="flex items-center justify-between">
+      <h1 class="text-xl font-bold text-slate-800">Dashboard รายการอุปกรณ์</h1>
+      <span id="totalCount" class="bg-blue-600 text-white text-sm px-3 py-1 rounded-full">ทั้งหมด: 0</span>
+    </div>
+
+    <!-- ฟอร์มสแกน & บันทึก -->
+    <div class="bg-white rounded-xl shadow p-4 space-y-3">
+      <div class="flex gap-2">
+        <button id="scanBtn" type="button" class="bg-emerald-600 text-white px-4 py-2 rounded-lg text-sm font-medium">
+          เปิดกล้องสแกนบาร์โค้ด
+        </button>
+        <button id="stopBtn" type="button" class="hidden bg-slate-500 text-white px-4 py-2 rounded-lg text-sm font-medium">
+          ปิดกล้อง
+        </button>
+      </div>
+      <div id="reader" class="hidden rounded-lg overflow-hidden"></div>
+
+      <form id="itemForm" class="grid grid-cols-1 md:grid-cols-2 gap-3">
+        <input id="barcode" type="text" placeholder="รหัสอุปกรณ์" required class="border rounded-lg px-3 py-2 text-sm" />
+        <input id="name" type="text" placeholder="ชื่อ" required class="border rounded-lg px-3 py-2 text-sm" />
+        <input id="type" type="text" placeholder="ประเภท" required class="border rounded-lg px-3 py-2 text-sm" />
+        <input id="note" type="text" placeholder="หมายเหตุ" class="border rounded-lg px-3 py-2 text-sm" />
+        <button type="submit" id="saveBtn" class="md:col-span-2 bg-blue-600 text-white py-2 rounded-lg text-sm font-medium">
+          บันทึกข้อมูล
+        </button>
+      </form>
+      <p id="statusMsg" class="text-sm text-slate-600"></p>
+    </div>
+
+    <!-- ค้นหา & ตาราง Dashboard -->
+    <div class="bg-white rounded-xl shadow p-4 space-y-3">
+      <div class="flex gap-2">
+        <input id="search" type="text" placeholder="ค้นหารหัส / ชื่อ / ประเภท..." class="flex-1 border rounded-lg px-3 py-2 text-sm" />
+        <button id="refreshBtn" type="button" class="bg-slate-200 px-3 py-2 rounded-lg text-sm">รีเฟรช</button>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-sm text-left border-collapse">
+          <thead>
+            <tr class="border-b bg-slate-50">
+              <th class="p-2">รหัสอุปกรณ์</th>
+              <th class="p-2">ชื่อ</th>
+              <th class="p-2">ประเภท</th>
+              <th class="p-2">หมายเหตุ</th>
+            </tr>
+          </thead>
+          <tbody id="tableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const API_URL = 'https://script.google.com/macros/s/AKfycbzpFsh4JkOIkTlNQW0aFoh1RcCXNXI1PY82FcXqp3CjIU9YmAnRb8UR1gKI61sXlWoD8Q/exec';
+    let items = [];
+    let scanner = null;
+
+    const statusMsg = document.getElementById('statusMsg');
+    const tableBody = document.getElementById('tableBody');
+    const totalCount = document.getElementById('totalCount');
+    const searchInput = document.getElementById('search');
+
+    async function loadData() {
+      statusMsg.textContent = 'กำลังโหลดข้อมูล...';
+      try {
+        const res = await fetch(API_URL);
+        items = await res.json();
+        renderTable();
+        statusMsg.textContent = '';
+      } catch (err) {
+        statusMsg.textContent = 'โหลดข้อมูลไม่สำเร็จ: ' + err.message;
+      }
+    }
+
+    function renderTable() {
+      const q = searchInput.value.trim().toLowerCase();
+      const filtered = items.filter(i =>
+        [i.barcode, i.name, i.type, i.note].some(v => String(v || '').toLowerCase().includes(q))
+      );
+      totalCount.textContent = `ทั้งหมด: ${filtered.length}`;
+      tableBody.innerHTML = filtered.map(i => `
+        <tr class="border-b hover:bg-slate-50">
+          <td class="p-2 font-mono">${i.barcode}</td>
+          <td class="p-2">${i.name}</td>
+          <td class="p-2">${i.type}</td>
+          <td class="p-2">${i.note}</td>
+        </tr>
+      `).join('');
+    }
+
+    document.getElementById('itemForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const saveBtn = document.getElementById('saveBtn');
+      saveBtn.disabled = true;
+      statusMsg.textContent = 'กำลังบันทึก...';
+
+      const payload = {
+        barcode: document.getElementById('barcode').value.trim(),
+        name: document.getElementById('name').value.trim(),
+        type: document.getElementById('type').value.trim(),
+        note: document.getElementById('note').value.trim()
+      };
+
+      try {
+        await fetch(API_URL, {
+          method: 'POST',
+          body: JSON.stringify(payload)
+        });
+        e.target.reset();
+        statusMsg.textContent = 'บันทึกเรียบร้อย!';
+        await loadData();
+      } catch (err) {
+        statusMsg.textContent = 'บันทึกไม่สำเร็จ: ' + err.message;
+      } finally {
+        saveBtn.disabled = false;
+      }
+    });
+
+    document.getElementById('scanBtn').addEventListener('click', () => {
+      const reader = document.getElementById('reader');
+      reader.classList.remove('hidden');
+      document.getElementById('scanBtn').classList.add('hidden');
+      document.getElementById('stopBtn').classList.remove('hidden');
+
+      scanner = new Html5Qrcode('reader');
+      scanner.start(
+        { facingMode: 'environment' },
+        { fps: 10, qrbox: { width: 250, height: 150 } },
+        (decodedText) => {
+          document.getElementById('barcode').value = decodedText;
+          stopCamera();
+        }
+      ).catch(err => {
+        statusMsg.textContent = 'เปิดกล้องไม่ได้ (ต้องเปิดผ่าน HTTPS หรือ localhost)';
+        stopCamera();
+      });
+    });
+
+    function stopCamera() {
+      if (scanner) {
+        scanner.stop().catch(() => {});
+        scanner = null;
+      }
+      document.getElementById('reader').classList.add('hidden');
+      document.getElementById('scanBtn').classList.remove('hidden');
+      document.getElementById('stopBtn').classList.add('hidden');
+    }
+
+    document.getElementById('stopBtn').addEventListener('click', stopCamera);
+    document.getElementById('refreshBtn').addEventListener('click', loadData);
+    searchInput.addEventListener('input', renderTable);
+
+    loadData();
+  </script>
+</body>
+</html>
