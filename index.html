@@ -314,7 +314,12 @@
       const rowNum = activeMenuRow;
       closeFloatingMenu();
       if (!rowNum || !confirm('ยืนยันลบทิ้งรายการนี้?')) return;
-      statusMsg.textContent = 'กำลังลบทิ้ง...';
+
+      items = items.filter((x, idx) => (x?.row || (idx + 2)) !== rowNum);
+      renderTable();
+      if (editingRow === rowNum) resetEditMode();
+      statusMsg.textContent = 'ลบทิ้งแล้ว';
+
       try {
         await fetch(API_URL, {
           method: 'POST',
@@ -322,11 +327,10 @@
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
           body: JSON.stringify({ action: 'delete', row: rowNum })
         });
-        if (editingRow === rowNum) resetEditMode();
-        statusMsg.textContent = 'ส่งคำขอลบทิ้งแล้ว รออัปเดตตาราง...';
-        setTimeout(loadData, 1500);
+        setTimeout(loadData, 400);
       } catch (err) {
-        statusMsg.textContent = 'ลบทิ้งไม่สำเร็จ: ' + err.message;
+        statusMsg.textContent = 'ลบไม่สำเร็จ: ' + err.message;
+        loadData();
       }
     });
 
@@ -344,39 +348,43 @@
     }
 
     async function loadData() {
-      statusMsg.textContent = 'กำลังโหลดข้อมูล...';
       try {
-        const res = await fetch(API_URL, { cache: 'no-store' });
-        const data = await res.json();
+        const data = await loadDataJsonp();
         items = Array.isArray(data) ? data : (Array.isArray(data?.data) ? data.data : []);
         renderTable();
         statusMsg.textContent = '';
-      } catch (_) {
-        try {
-          const data = await loadDataJsonp();
-          items = Array.isArray(data) ? data : (Array.isArray(data?.data) ? data.data : []);
-          renderTable();
-          statusMsg.textContent = '';
-        } catch (err) {
-          items = [];
-          renderTable();
-          statusMsg.textContent = 'โหลดข้อมูลไม่สำเร็จ (ยังกรอก/บันทึกได้): ' + err.message;
-        }
+      } catch (err) {
+        statusMsg.textContent = 'โหลดข้อมูลไม่สำเร็จ: ' + err.message;
       }
     }
 
     itemForm.addEventListener('submit', async (e) => {
       e.preventDefault();
       saveBtn.disabled = true;
-      statusMsg.textContent = editingRow ? 'กำลังอัปเดต...' : 'กำลังบันทึก...';
+      const isEdit = Boolean(editingRow);
+      const targetRow = editingRow;
       const payload = {
-        action: editingRow ? 'update' : 'create',
-        row: editingRow || undefined,
+        action: isEdit ? 'update' : 'create',
+        row: targetRow || undefined,
         barcode: barcodeInput.value.trim(),
         name: nameInput.value.trim(),
         type: document.getElementById('type').value.trim(),
         note: document.getElementById('note').value.trim()
       };
+
+      if (isEdit) {
+        const idx = items.findIndex((x, i) => (x?.row || (i + 2)) === targetRow);
+        if (idx !== -1) items[idx] = { ...items[idx], ...payload };
+      } else {
+        const nextRow = items.reduce((max, x, i) => Math.max(max, x?.row || (i + 2)), 1) + 1;
+        items.push({ row: nextRow, ...payload });
+      }
+      renderTable();
+      resetEditMode();
+      document.getElementById('ocrBox').classList.add('hidden');
+      statusMsg.textContent = isEdit ? 'อัปเดตแล้ว' : 'บันทึกแล้ว';
+      saveBtn.disabled = false;
+
       try {
         await fetch(API_URL, {
           method: 'POST',
@@ -384,14 +392,10 @@
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
           body: JSON.stringify(payload)
         });
-        resetEditMode();
-        document.getElementById('ocrBox').classList.add('hidden');
-        statusMsg.textContent = 'ส่งคำขอเรียบร้อย! รอโหลดตาราง...';
-        setTimeout(loadData, 1500);
+        setTimeout(loadData, 400);
       } catch (err) {
-        statusMsg.textContent = 'บันทึกไม่สำเร็จ: ' + err.message;
-      } finally {
-        saveBtn.disabled = false;
+        statusMsg.textContent = 'ซิงก์ไม่สำเร็จ: ' + err.message;
+        loadData();
       }
     });
 
