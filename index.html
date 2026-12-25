@@ -6,6 +6,7 @@
   <title>Dashboard รายการอุปกรณ์</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://unpkg.com/html5-qrcode"></script>
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 </head>
 <body class="bg-slate-100 min-h-screen p-4">
   <div class="max-w-4xl mx-auto space-y-4">
@@ -14,20 +15,43 @@
       <span id="totalCount" class="bg-blue-600 text-white text-sm px-3 py-1 rounded-full">ทั้งหมด: 0</span>
     </div>
 
-    <!-- ฟอร์มสแกน & บันทึก -->
+    <!-- ฟอร์มสแกน / ถ่ายรูป / เลือกรูป & บันทึก -->
     <div class="bg-white rounded-xl shadow p-4 space-y-3">
-      <div class="flex gap-2">
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
         <button id="scanBtn" type="button" class="bg-emerald-600 text-white px-4 py-2 rounded-lg text-sm font-medium">
-          เปิดกล้องสแกนบาร์โค้ด
+          1. สแกนบาร์โค้ด/QR
         </button>
-        <button id="stopBtn" type="button" class="hidden bg-slate-500 text-white px-4 py-2 rounded-lg text-sm font-medium">
-          ปิดกล้อง
+        <button id="cameraOcrBtn" type="button" class="bg-indigo-600 text-white px-4 py-2 rounded-lg text-sm font-medium">
+          2. ถ่ายรูปอ่านตัวอักษร
+        </button>
+        <button id="galleryOcrBtn" type="button" class="bg-amber-600 text-white px-4 py-2 rounded-lg text-sm font-medium">
+          3. เลือกรูปอ่านตัวอักษร
         </button>
       </div>
+
+      <button id="stopBtn" type="button" class="hidden w-full bg-slate-500 text-white px-4 py-2 rounded-lg text-sm font-medium">
+        ปิดกล้องสแกน
+      </button>
+
+      <!-- Input ซ่อนสำหรับถ่ายรูปและเลือกรูป -->
+      <input id="cameraOcrInput" type="file" accept="image/*" capture="environment" class="hidden" />
+      <input id="galleryOcrInput" type="file" accept="image/*" class="hidden" />
+
+      <!-- กล่องกล้องสแกน -->
       <div id="reader" class="hidden rounded-lg overflow-hidden"></div>
 
-      <form id="itemForm" class="grid grid-cols-1 md:grid-cols-2 gap-3">
-        <input id="barcode" type="text" placeholder="รหัสอุปกรณ์" required class="border rounded-lg px-3 py-2 text-sm" />
+      <!-- พื้นที่แสดงผล OCR -->
+      <div id="ocrBox" class="hidden bg-slate-50 border rounded-lg p-3 space-y-2">
+        <p id="ocrStatus" class="text-xs font-medium text-indigo-700"></p>
+        <div id="ocrChips" class="flex flex-wrap gap-1.5"></div>
+        <details class="text-xs text-slate-600">
+          <summary class="cursor-pointer font-medium">ดูข้อความทั้งหมดที่อ่านได้</summary>
+          <pre id="ocrRawText" class="mt-1 whitespace-pre-wrap bg-white border rounded p-2 text-[11px] max-h-32 overflow-y-auto"></pre>
+        </details>
+      </div>
+
+      <form id="itemForm" class="grid grid-cols-1 md:grid-cols-2 gap-3 pt-1">
+        <input id="barcode" type="text" placeholder="รหัสอุปกรณ์ (สแกน / OCR / พิมพ์เอง)" required class="border rounded-lg px-3 py-2 text-sm font-mono" />
         <input id="name" type="text" placeholder="ชื่อ" required class="border rounded-lg px-3 py-2 text-sm" />
         <input id="type" type="text" placeholder="ประเภท" required class="border rounded-lg px-3 py-2 text-sm" />
         <input id="note" type="text" placeholder="หมายเหตุ" class="border rounded-lg px-3 py-2 text-sm" />
@@ -69,6 +93,7 @@
     const tableBody = document.getElementById('tableBody');
     const totalCount = document.getElementById('totalCount');
     const searchInput = document.getElementById('search');
+    const barcodeInput = document.getElementById('barcode');
 
     async function loadData() {
       statusMsg.textContent = 'กำลังโหลดข้อมูล...';
@@ -98,6 +123,7 @@
       `).join('');
     }
 
+    // บันทึกข้อมูล (ใช้ no-cors กัน Failed to fetch)
     document.getElementById('itemForm').addEventListener('submit', async (e) => {
       e.preventDefault();
       const saveBtn = document.getElementById('saveBtn');
@@ -105,7 +131,7 @@
       statusMsg.textContent = 'กำลังบันทึก...';
 
       const payload = {
-        barcode: document.getElementById('barcode').value.trim(),
+        barcode: barcodeInput.value.trim(),
         name: document.getElementById('name').value.trim(),
         type: document.getElementById('type').value.trim(),
         note: document.getElementById('note').value.trim()
@@ -114,11 +140,14 @@
       try {
         await fetch(API_URL, {
           method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
           body: JSON.stringify(payload)
         });
         e.target.reset();
-        statusMsg.textContent = 'บันทึกเรียบร้อย!';
-        await loadData();
+        document.getElementById('ocrBox').classList.add('hidden');
+        statusMsg.textContent = 'ส่งคำขอบันทึกเรียบร้อย! รอโหลดตาราง...';
+        setTimeout(loadData, 1200);
       } catch (err) {
         statusMsg.textContent = 'บันทึกไม่สำเร็จ: ' + err.message;
       } finally {
@@ -126,22 +155,37 @@
       }
     });
 
+    // โหมด 1: สแกนบาร์โค้ด / QR
     document.getElementById('scanBtn').addEventListener('click', () => {
       const reader = document.getElementById('reader');
       reader.classList.remove('hidden');
-      document.getElementById('scanBtn').classList.add('hidden');
       document.getElementById('stopBtn').classList.remove('hidden');
 
       scanner = new Html5Qrcode('reader');
+      const config = {
+        fps: 15,
+        qrbox: { width: 300, height: 140 },
+        formatsToSupport: [
+          Html5QrcodeSupportedFormats.QR_CODE,
+          Html5QrcodeSupportedFormats.CODE_128,
+          Html5QrcodeSupportedFormats.CODE_39,
+          Html5QrcodeSupportedFormats.EAN_13,
+          Html5QrcodeSupportedFormats.EAN_8,
+          Html5QrcodeSupportedFormats.UPC_A,
+          Html5QrcodeSupportedFormats.UPC_E
+        ]
+      };
+
       scanner.start(
         { facingMode: 'environment' },
-        { fps: 10, qrbox: { width: 250, height: 150 } },
+        config,
         (decodedText) => {
-          document.getElementById('barcode').value = decodedText;
+          barcodeInput.value = decodedText;
+          statusMsg.textContent = 'สแกนสำเร็จ: ' + decodedText;
           stopCamera();
         }
-      ).catch(err => {
-        statusMsg.textContent = 'เปิดกล้องไม่ได้ (ต้องเปิดผ่าน HTTPS หรือ localhost)';
+      ).catch(() => {
+        statusMsg.textContent = 'เปิดกล้องไม่ได้ (ต้องเปิดผ่าน HTTPS หรืออนุญาตสิทธิ์กล้อง)';
         stopCamera();
       });
     });
@@ -152,9 +196,75 @@
         scanner = null;
       }
       document.getElementById('reader').classList.add('hidden');
-      document.getElementById('scanBtn').classList.remove('hidden');
       document.getElementById('stopBtn').classList.add('hidden');
     }
+
+    // โหมด 2 & 3: ถ่ายรูป / เลือกรูป เพื่ออ่านตัวอักษร (OCR)
+    document.getElementById('cameraOcrBtn').addEventListener('click', () => {
+      stopCamera();
+      document.getElementById('cameraOcrInput').click();
+    });
+    document.getElementById('galleryOcrBtn').addEventListener('click', () => {
+      stopCamera();
+      document.getElementById('galleryOcrInput').click();
+    });
+
+    async function handleOcrFile(file) {
+      if (!file) return;
+      const ocrBox = document.getElementById('ocrBox');
+      const ocrStatus = document.getElementById('ocrStatus');
+      const ocrChips = document.getElementById('ocrChips');
+      const ocrRawText = document.getElementById('ocrRawText');
+
+      ocrBox.classList.remove('hidden');
+      ocrChips.innerHTML = '';
+      ocrRawText.textContent = '';
+      ocrStatus.textContent = 'กำลังอ่านตัวอักษรจากรูป... (อาจใช้เวลา 3–10 วินาที)';
+
+      try {
+        const { data: { text } } = await Tesseract.recognize(file, 'eng', {
+          logger: m => {
+            if (m.status === 'recognizing text') {
+              ocrStatus.textContent = `กำลังอ่านตัวอักษร... ${Math.round(m.progress * 100)}%`;
+            }
+          }
+        });
+
+        const cleaned = text.trim();
+        ocrRawText.textContent = cleaned || '(ไม่พบข้อความ)';
+
+        // ดึงรหัสที่น่าจะใช่ (เช่น รหัส Siemens 6ES7 / 6GK7 หรือชุดตัวอักษรที่มีขีด/ตัวเลขยาวๆ)
+        const siemensMatches = cleaned.match(/6[A-Z]{2}7[\s\-]*[0-9A-Z]{3}[\s\-]*[0-9A-Z]{5}[\s\-]*[0-9A-Z]{4}/gi) || [];
+        const codeMatches = cleaned.match(/[A-Z0-9][A-Z0-9\-]{5,}/g) || [];
+        const candidates = [...new Set([...siemensMatches, ...codeMatches].map(s => s.trim()))].slice(0, 8);
+
+        if (candidates.length > 0) {
+          ocrStatus.textContent = 'อ่านเสร็จแล้ว! แตะเลือกรหัสที่ตรงกับป้าย:';
+          barcodeInput.value = candidates[0];
+          candidates.forEach(code => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.textContent = code;
+            btn.className = 'bg-white border border-indigo-300 text-indigo-800 px-2.5 py-1 rounded-full text-xs font-mono hover:bg-indigo-100';
+            btn.onclick = () => { barcodeInput.value = code; };
+            ocrChips.appendChild(btn);
+          });
+        } else {
+          ocrStatus.textContent = 'อ่านได้ไม่ชัด ลองดูข้อความเต็มด้านล่างหรือพิมพ์รหัสเองครับ';
+        }
+      } catch (err) {
+        ocrStatus.textContent = 'อ่านตัวอักษรไม่สำเร็จ: ' + err.message;
+      }
+    }
+
+    document.getElementById('cameraOcrInput').addEventListener('change', e => {
+      handleOcrFile(e.target.files[0]);
+      e.target.value = '';
+    });
+    document.getElementById('galleryOcrInput').addEventListener('change', e => {
+      handleOcrFile(e.target.files[0]);
+      e.target.value = '';
+    });
 
     document.getElementById('stopBtn').addEventListener('click', stopCamera);
     document.getElementById('refreshBtn').addEventListener('click', loadData);
