@@ -369,7 +369,7 @@
       items = items.filter((x, idx) => (x?.row || (idx + 2)) !== rowNum);
       renderTable();
       if (editingRow === rowNum) resetEditMode();
-      setStatus('กำลังซิงก์การลบทิ้ง...', 'busy');
+      setStatus('ลบออกจากหน้าจอแล้ว · กำลังส่งไปชีต...', 'busy');
 
       try {
         await fetch(API_URL, {
@@ -378,11 +378,10 @@
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
           body: JSON.stringify({ action: 'delete', row: rowNum })
         });
-        setStatus('ลบทิ้งแล้ว', 'ok');
-        setTimeout(loadData, 400);
+        setStatus('ส่งคำขอลบแล้ว · รอชีตยืนยัน...', 'busy');
+        await loadData({ silent: true, deletedRow: rowNum });
       } catch (err) {
-        setStatus('ลบไม่สำเร็จ: ' + err.message, 'err');
-        loadData();
+        setStatus('ส่งคำขอลบไม่สำเร็จ: ' + err.message, 'err');
       }
     });
 
@@ -399,13 +398,26 @@
       });
     }
 
-    async function loadData() {
-      setStatus('กำลังโหลดข้อมูล...', 'busy');
+    async function loadData(opts = {}) {
+      const { silent = false, expected = null, deletedRow = null } = opts;
+      if (!silent) setStatus('กำลังโหลดข้อมูล...', 'busy');
       try {
         const data = await loadDataJsonp();
         items = Array.isArray(data) ? data : (Array.isArray(data?.data) ? data.data : []);
         renderTable();
-        setStatus('', 'idle');
+
+        if (deletedRow) {
+          const stillExists = items.some((x, i) => (x?.row || (i + 2)) === deletedRow);
+          setStatus(stillExists ? 'ชีตยังไม่ลบแถวนี้' : 'ชีตลบข้อมูลแล้ว', stillExists ? 'busy' : 'ok');
+        } else if (expected) {
+          const matched = items.some(x =>
+            String(x?.barcode || '').trim() === expected.barcode &&
+            String(x?.name || '').trim() === expected.name
+          );
+          setStatus(matched ? 'ชีตบันทึกข้อมูลแล้ว' : 'ชีตกำลังประมวลผล', matched ? 'ok' : 'busy');
+        } else {
+          setStatus('', 'idle');
+        }
       } catch (err) {
         setStatus('โหลดข้อมูลไม่สำเร็จ: ' + err.message, 'err');
       }
@@ -435,7 +447,7 @@
       renderTable();
       resetEditMode();
       document.getElementById('ocrBox').classList.add('hidden');
-      setStatus(isEdit ? 'กำลังอัปเดต...' : 'กำลังบันทึก...', 'busy');
+      setStatus(isEdit ? 'อัปเดตหน้าจอแล้ว · กำลังส่งไปชีต...' : 'เพิ่มบนหน้าจอแล้ว · กำลังส่งไปชีต...', 'busy');
       saveBtn.disabled = false;
 
       try {
@@ -445,11 +457,10 @@
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
           body: JSON.stringify(payload)
         });
-        setStatus(isEdit ? 'อัปเดตแล้ว' : 'บันทึกแล้ว', 'ok');
-        setTimeout(loadData, 400);
+        setStatus('ส่งคำขอแล้ว · รอชีตยืนยัน...', 'busy');
+        await loadData({ silent: true, expected: payload });
       } catch (err) {
-        setStatus('ซิงก์ไม่สำเร็จ: ' + err.message, 'err');
-        loadData();
+        setStatus('ส่งคำขอไม่สำเร็จ: ' + err.message, 'err');
       }
     });
 
@@ -731,7 +742,7 @@
       }
     }
 
-    document.getElementById('refreshBtn').addEventListener('click', loadData);
+    document.getElementById('refreshBtn').addEventListener('click', () => loadData());
     searchInput.addEventListener('input', renderTable);
 
     renderTable();
