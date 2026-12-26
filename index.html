@@ -46,8 +46,15 @@
     .row-img-btn:hover img { transform:scale(1.15); }
     .max-w-4xl > * { animation:rise .5s ease both; }
     .max-w-4xl > :nth-child(3) { animation-delay:.12s; }
-    #floatingRowMenu:not(.hidden), #imageLightbox:not(.hidden) img { animation:pop .18s ease both; }
+    #floatingRowMenu:not(.hidden) { animation:pop .18s ease both; }
 
+    #imageLightbox { z-index:60; }
+    #imageLightbox:not(.hidden) > div { animation:pop .18s ease both; }
+    #lightboxImg { cursor:zoom-in; touch-action:none; user-select:none; transition:transform .2s ease; }
+    #lightboxImg.zoomed { cursor:grab; }
+    #lightboxImg.dragging { transition:none; cursor:grabbing; }
+    #imagePreview { cursor:zoom-in; }
+    .row-img-btn { cursor:zoom-in; }
     .modal-backdrop { position:fixed; inset:0; z-index:50; display:flex; align-items:center; justify-content:center; padding:1rem;
       background:rgba(9,13,22,.72); backdrop-filter:blur(4px); opacity:0; visibility:hidden; transition:opacity .2s ease, visibility .2s ease; }
     .modal-backdrop.is-open { opacity:1; visibility:visible; }
@@ -159,7 +166,10 @@
   <div id="imageLightbox" class="hidden fixed inset-0 z-50 bg-black/80 p-4 flex items-center justify-center">
     <div class="relative max-w-2xl w-full">
       <button id="closeLightboxBtn" type="button" class="absolute -top-10 right-0 text-sm text-slate-200 hover:text-white">ปิด ✕</button>
-      <img id="lightboxImg" alt="รูปขนาดเต็ม" class="max-h-[82vh] w-full object-contain rounded-xl border border-[#2f4258] bg-[#0f1420]" />
+      <div id="zoomBox" class="overflow-hidden rounded-xl">
+        <img id="lightboxImg" alt="รูปขนาดเต็ม" class="max-h-[78vh] w-full object-contain rounded-xl border border-[#2f4258] bg-[#0f1420]" />
+      </div>
+      <p class="mt-2 text-center text-xs text-slate-400">กดที่รูปเพื่อซูม • ลากเพื่อเลื่อน • เลื่อนล้อเมาส์หรือใช้สองนิ้วเพื่อปรับขนาด</p>
     </div>
   </div>
 
@@ -363,8 +373,7 @@
     document.addEventListener('click', (e) => {
       const imgBtn = e.target.closest('.row-img-btn');
       if (imgBtn) {
-        lightboxImg.src = imgBtn.dataset.src || '';
-        imageLightbox.classList.remove('hidden');
+        openLightbox(imgBtn.dataset.src);
         return;
       }
 
@@ -395,10 +404,96 @@
       if (!e.target.closest('#floatingRowMenu')) closeFloatingMenu();
     });
 
-    closeLightboxBtn.addEventListener('click', () => imageLightbox.classList.add('hidden'));
-    imageLightbox.addEventListener('click', (e) => {
-      if (e.target === imageLightbox) imageLightbox.classList.add('hidden');
+    let scale = 1, posX = 0, posY = 0, moved = false, pinchGap = 0;
+    const pointers = new Map();
+
+    function applyZoom() {
+      if (scale <= 1) { scale = 1; posX = 0; posY = 0; }
+      lightboxImg.style.transform = `translate(${posX}px, ${posY}px) scale(${scale})`;
+      lightboxImg.classList.toggle('zoomed', scale > 1);
+    }
+
+    // ซูมโดยยึดตำแหน่งที่กดไว้กับที่
+    function zoomAt(clientX, clientY, next) {
+      next = Math.min(5, Math.max(1, next));
+      const box = $('zoomBox').getBoundingClientRect();
+      const px = clientX - box.left - box.width / 2;
+      const py = clientY - box.top - box.height / 2;
+      posX = px - (px - posX) * next / scale;
+      posY = py - (py - posY) * next / scale;
+      scale = next;
+      applyZoom();
+    }
+
+    function openLightbox(src) {
+      if (!src) return;
+      lightboxImg.src = src;
+      scale = 1;
+      applyZoom();
+      imageLightbox.classList.remove('hidden');
+    }
+
+    function closeLightbox() {
+      pointers.clear();
+      imageLightbox.classList.add('hidden');
+    }
+
+    imagePreview.addEventListener('click', () => openLightbox(imagePreview.src));
+
+    lightboxImg.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      lightboxImg.setPointerCapture(e.pointerId);
+      if (!pointers.size) moved = false;
+      pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      pinchGap = 0;
     });
+
+    lightboxImg.addEventListener('pointermove', (e) => {
+      const last = pointers.get(e.pointerId);
+      if (!last) return;
+      const dx = e.clientX - last.x, dy = e.clientY - last.y;
+      if (!moved && Math.hypot(dx, dy) < 5 && pointers.size === 1) return;
+      moved = true;
+      lightboxImg.classList.add('dragging');
+      pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (pointers.size === 2) {
+        const [p1, p2] = [...pointers.values()];
+        const gap = Math.hypot(p1.x - p2.x, p1.y - p2.y);
+        if (pinchGap) zoomAt((p1.x + p2.x) / 2, (p1.y + p2.y) / 2, scale * gap / pinchGap);
+        pinchGap = gap;
+      } else if (scale > 1) {
+        posX += dx;
+        posY += dy;
+        applyZoom();
+      }
+    });
+
+    function endPointer(e) {
+      if (!pointers.delete(e.pointerId)) return;
+      pinchGap = 0;
+      if (pointers.size) return;
+      lightboxImg.classList.remove('dragging');
+      if (!moved && e.type === 'pointerup') zoomAt(e.clientX, e.clientY, scale > 1 ? 1 : 2.5);
+    }
+    lightboxImg.addEventListener('pointerup', endPointer);
+    lightboxImg.addEventListener('pointercancel', endPointer);
+
+    $('zoomBox').addEventListener('wheel', (e) => {
+      e.preventDefault();
+      zoomAt(e.clientX, e.clientY, scale * (e.deltaY < 0 ? 1.2 : 1 / 1.2));
+    }, { passive: false });
+
+    closeLightboxBtn.addEventListener('click', closeLightbox);
+    imageLightbox.addEventListener('click', (e) => {
+      if (e.target === imageLightbox) closeLightbox();
+    });
+    // กด Esc ปิดรูปก่อน โดยไม่ปิดหน้าแก้ไข
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && !imageLightbox.classList.contains('hidden')) {
+        e.stopPropagation();
+        closeLightbox();
+      }
+    }, true);
 
     window.addEventListener('scroll', closeFloatingMenu, true);
     window.addEventListener('resize', closeFloatingMenu);
