@@ -90,7 +90,7 @@
         <h1 class="text-xl font-bold">Dashboard รายการอุปกรณ์</h1>
         <button type="button" id="gifSlot" title="กดเพื่อใส่หรือเปลี่ยนรูป" class="h-12 w-12 shrink-0 cursor-pointer rounded-lg flex items-center justify-center overflow-hidden">
           <span id="gifPlaceholder" class="h-full w-full flex items-center justify-center border border-dashed border-sky-400/60 rounded-lg text-2xl text-sky-300">+</span>
-          <img id="gifDecor" alt="" class="hidden h-full w-full object-contain" />
+          <img id="gifDecor" referrerpolicy="no-referrer" alt="" class="hidden h-full w-full object-contain" />
         </button>
         <input id="gifInput" type="file" accept="image/*" class="hidden" />
       </div>
@@ -749,6 +749,7 @@
       const url = gifUrl.value.trim();
       if (!/^https:\/\//i.test(url)) { setStatus('ลิงก์ต้องขึ้นต้นด้วย https://', 'err'); return; }
       const test = new Image();
+      test.referrerPolicy = 'no-referrer';
       test.onload = () => { saveGif(url); gifUrl.value = ''; setStatus(''); };
       test.onerror = () => setStatus('โหลดรูปจากลิงก์นี้ไม่ได้ ต้องเป็นลิงก์ตรงไปที่ไฟล์รูป', 'err');
       test.src = url;
