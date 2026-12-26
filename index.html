@@ -224,7 +224,6 @@
   <script>
     const API_URL = 'https://script.google.com/macros/s/AKfycbzpFsh4JkOIkTlNQW0aFoh1RcCXNXI1PY82FcXqp3CjIU9YmAnRb8UR1gKI61sXlWoD8Q/exec';
     const TYPE_STORAGE_KEY = 'dashboard_device_types_v1';
-    const DEFAULT_TYPES = ['คอมพิวเตอร์', 'โน้ตบุ๊ก', 'จอภาพ', 'เครื่องพิมพ์', 'อุปกรณ์เครือข่าย'];
 
     let items = [];
     let editingRow = null;
@@ -267,7 +266,7 @@
     function getAllTypes() {
       const sheetTypes = (Array.isArray(items) ? items : []).map(i => String(i?.type || '').trim()).filter(Boolean);
       const customTypes = loadCustomTypes();
-      return [...new Set([...DEFAULT_TYPES, ...customTypes, ...sheetTypes])];
+      return [...new Set([...customTypes, ...sheetTypes])];
     }
 
     function renderCustomTypeChips() {
@@ -305,7 +304,7 @@
       const name = String(rawName || '').trim();
       if (!name) return;
       const customTypes = loadCustomTypes();
-      if (!customTypes.includes(name) && !DEFAULT_TYPES.includes(name)) {
+      if (!customTypes.includes(name)) {
         customTypes.push(name);
         saveCustomTypes(customTypes);
       }
@@ -851,7 +850,7 @@
       const selectedType = pendingNewType || typeSelect.value.trim();
       if (pendingNewType) {
         const customTypes = loadCustomTypes();
-        if (!customTypes.includes(pendingNewType) && !DEFAULT_TYPES.includes(pendingNewType)) {
+        if (!customTypes.includes(pendingNewType)) {
           customTypes.push(pendingNewType);
           saveCustomTypes(customTypes);
         }
