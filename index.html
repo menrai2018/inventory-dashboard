@@ -164,6 +164,7 @@
             <input id="newTypeInput" type="text" placeholder="พิมพ์ชื่อชนิดอุปกรณ์ใหม่..." class="flex-1 min-w-0 border rounded-lg px-3 py-2 text-sm" />
             <button type="button" id="saveTypeBtn" class="bg-sky-400 text-slate-900 font-semibold px-3 py-2 rounded-lg text-sm shrink-0">เพิ่ม</button>
           </div>
+          <div id="customTypeChips" class="flex flex-wrap gap-1.5"></div>
         </div>
 
         <input id="note" type="text" placeholder="หมายเหตุ" class="md:col-span-2 border rounded-lg px-3 py-2 text-sm" />
@@ -236,7 +237,7 @@
     const statusMsg = $('statusMsg'), statusText = $('statusText');
     const modalStatusMsg = $('modalStatusMsg'), modalStatusText = $('modalStatusText');
     const tableBody = $('tableBody'), totalCount = $('totalCount'), searchInput = $('search');
-    const typeFilter = $('typeFilter'), typeSelect = $('typeSelect');
+    const typeFilter = $('typeFilter'), typeSelect = $('typeSelect'), customTypeChips = $('customTypeChips');
     const toggleAddTypeBtn = $('toggleAddTypeBtn'), addTypeRow = $('addTypeRow'), newTypeInput = $('newTypeInput'), saveTypeBtn = $('saveTypeBtn');
     const openFormBtn = $('openFormBtn'), closeFormBtn = $('closeFormBtn');
     const formModal = $('formModal'), formTitle = $('formTitle'), itemForm = $('itemForm');
@@ -269,6 +270,20 @@
       return [...new Set([...DEFAULT_TYPES, ...customTypes, ...sheetTypes])];
     }
 
+    function renderCustomTypeChips() {
+      const customTypes = loadCustomTypes();
+      if (!customTypes.length) {
+        customTypeChips.innerHTML = '';
+        return;
+      }
+      customTypeChips.innerHTML = customTypes.map(t => `
+        <span class="inline-flex items-center gap-1 rounded-full bg-[#121d2b] border border-[#2f4258] px-2.5 py-0.5 text-xs text-slate-300">
+          <span>${escapeHtml(t)}</span>
+          <button type="button" data-remove-type="${escapeHtml(t)}" aria-label="ลบชนิด ${escapeHtml(t)}" class="text-rose-300 hover:text-rose-200 leading-none">✕</button>
+        </span>
+      `).join('');
+    }
+
     function syncTypeOptions(selectedType) {
       const allTypes = getAllTypes();
       const currentFilter = typeFilter.value;
@@ -276,12 +291,14 @@
         `<option value="${escapeHtml(t)}">${escapeHtml(t)}</option>`
       ).join('');
       if (currentFilter && allTypes.includes(currentFilter)) typeFilter.value = currentFilter;
+      else typeFilter.value = '';
 
-      const targetSelect = selectedType !== undefined ? selectedType : (typeSelect.value || allTypes[0] || '');
+      const targetSelect = selectedType !== undefined ? selectedType : (typeSelect.value || '');
       typeSelect.innerHTML = `<option value="">ไม่ระบุชนิด</option>` + allTypes.map(t =>
         `<option value="${escapeHtml(t)}">${escapeHtml(t)}</option>`
       ).join('');
       typeSelect.value = targetSelect && [...typeSelect.options].some(o => o.value === targetSelect) ? targetSelect : '';
+      renderCustomTypeChips();
     }
 
     function addNewType(rawName) {
@@ -298,6 +315,23 @@
       addTypeRow.classList.add('hidden');
       setModalStatus(`เพิ่มชนิด "${name}" แล้ว`, 'ok');
     }
+
+    function removeCustomType(rawName) {
+      const name = String(rawName || '').trim();
+      if (!name) return;
+      const next = loadCustomTypes().filter(t => t !== name);
+      saveCustomTypes(next);
+      const nextSelect = typeSelect.value === name ? '' : typeSelect.value;
+      if (typeFilter.value === name) typeFilter.value = '';
+      syncTypeOptions(nextSelect);
+      renderTable();
+      setModalStatus(`ลบชนิด "${name}" ออกแล้ว`, 'idle');
+    }
+
+    customTypeChips.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-remove-type]');
+      if (btn) removeCustomType(btn.dataset.removeType);
+    });
 
     toggleAddTypeBtn.addEventListener('click', () => {
       addTypeRow.classList.toggle('hidden');
