@@ -270,7 +270,15 @@
             canvas.width = width;
             canvas.height = height;
             canvas.getContext('2d').drawImage(img, 0, 0, width, height);
-            resolve(canvas.toDataURL('image/jpeg', quality));
+            // ย่อต่อจนข้อความรูปสั้นพอสำหรับ 1 ช่องใน Google Sheet
+            let out = canvas.toDataURL('image/jpeg', quality);
+            while (out.length > 49000 && canvas.width > 80) {
+              canvas.width = Math.round(canvas.width * 0.85);
+              canvas.height = Math.round(canvas.height * 0.85);
+              canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+              out = canvas.toDataURL('image/jpeg', 0.7);
+            }
+            resolve(out);
           };
           img.src = reader.result;
         };
@@ -596,7 +604,7 @@
         });
         if (isEdit) {
           const idx = items.findIndex((x, i) => (x?.row || (i + 2)) === targetRow);
-          if (idx !== -1) items[idx] = { ...items[idx], ...payload };
+          if (idx !== -1) items[idx] = { ...items[idx], ...payload, imageUrl: payload.image };
         } else {
           const nextRow = items.reduce((max, x, i) => Math.max(max, x?.row || (i + 2)), 1) + 1;
           items.push({ row: nextRow, ...payload });
@@ -604,6 +612,7 @@
         renderTable();
         closeForm();
         setStatus(isEdit ? 'อัปเดตแล้ว' : 'บันทึกแล้ว', 'ok');
+        setTimeout(loadData, 1500); // โหลดใหม่เพื่อยืนยันว่าลงชีตจริง
       } catch (err) {
         setModalStatus('บันทึกไม่สำเร็จ: ' + err.message, 'err');
       } finally {
