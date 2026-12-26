@@ -88,16 +88,27 @@
     <div class="flex items-center justify-between gap-2">
       <div class="flex items-center gap-3 min-w-0">
         <h1 class="text-xl font-bold">Dashboard รายการอุปกรณ์</h1>
-        <label for="gifInput" title="กดเพื่อใส่หรือเปลี่ยนรูป" class="h-12 w-12 shrink-0 cursor-pointer rounded-lg flex items-center justify-center overflow-hidden">
+        <button type="button" id="gifSlot" title="กดเพื่อใส่หรือเปลี่ยนรูป" class="h-12 w-12 shrink-0 cursor-pointer rounded-lg flex items-center justify-center overflow-hidden">
           <span id="gifPlaceholder" class="h-full w-full flex items-center justify-center border border-dashed border-sky-400/60 rounded-lg text-2xl text-sky-300">+</span>
           <img id="gifDecor" alt="" class="hidden h-full w-full object-contain" />
-        </label>
+        </button>
         <input id="gifInput" type="file" accept="image/*" class="hidden" />
       </div>
       <div class="flex items-center gap-2">
         <span id="totalCount" class="bg-sky-400 text-slate-900 font-semibold text-sm px-3 py-1 rounded-full">ทั้งหมด: 0</span>
         <button id="openFormBtn" type="button" aria-expanded="false" aria-label="เพิ่มรายการ"
           class="h-9 w-9 rounded-full text-white text-xl font-bold leading-none flex items-center justify-center">+</button>
+      </div>
+    </div>
+
+    <div id="gifPanel" class="hidden panel rounded-xl p-3 space-y-2">
+      <div class="flex gap-2">
+        <input id="gifUrl" type="text" placeholder="วางลิงก์ GIF เช่น https://.../cat.gif" class="flex-1 min-w-0 border rounded-lg px-3 py-2 text-sm" />
+        <button id="gifUrlBtn" type="button" class="bg-sky-400 text-slate-900 font-semibold px-3 py-2 rounded-lg text-sm">ใช้ลิงก์</button>
+      </div>
+      <div class="flex gap-3 text-xs">
+        <label for="gifInput" class="cursor-pointer text-sky-300 hover:underline">เลือกไฟล์จากเครื่อง</label>
+        <button id="gifRemoveBtn" type="button" class="text-rose-300 hover:underline">ลบรูป</button>
       </div>
     </div>
 
@@ -720,6 +731,36 @@
     try { savedGif = localStorage.getItem('decorGif'); } catch (_) {}
     gifDecor.src = savedGif || 'decor.gif';
 
+    const gifPanel = $('gifPanel'), gifUrl = $('gifUrl');
+
+    function saveGif(src) {
+      gifDecor.src = src;
+      try { localStorage.setItem('decorGif', src); }
+      catch (_) { setStatus('แสดงรูปได้ แต่จำไว้ในเครื่องไม่ได้', 'err'); }
+      gifPanel.classList.add('hidden');
+    }
+
+    $('gifSlot').addEventListener('click', () => gifPanel.classList.toggle('hidden'));
+
+    function useGifLink() {
+      const url = gifUrl.value.trim();
+      if (!/^https:\/\//i.test(url)) { setStatus('ลิงก์ต้องขึ้นต้นด้วย https://', 'err'); return; }
+      const test = new Image();
+      test.onload = () => { saveGif(url); gifUrl.value = ''; setStatus(''); };
+      test.onerror = () => setStatus('โหลดรูปจากลิงก์นี้ไม่ได้ ต้องเป็นลิงก์ตรงไปที่ไฟล์รูป', 'err');
+      test.src = url;
+    }
+    $('gifUrlBtn').addEventListener('click', useGifLink);
+    gifUrl.addEventListener('keydown', (e) => { if (e.key === 'Enter') useGifLink(); });
+
+    $('gifRemoveBtn').addEventListener('click', () => {
+      try { localStorage.removeItem('decorGif'); } catch (_) {}
+      gifDecor.removeAttribute('src');
+      gifDecor.classList.add('hidden');
+      gifPlaceholder.classList.remove('hidden');
+      gifPanel.classList.add('hidden');
+    });
+
     gifInput.addEventListener('change', () => {
       const file = gifInput.files[0];
       gifInput.value = '';
@@ -727,9 +768,7 @@
       if (file.size > 2 * 1024 * 1024) { setStatus('ไฟล์รูปต้องไม่เกิน 2 MB', 'err'); return; }
       const reader = new FileReader();
       reader.onload = () => {
-        gifDecor.src = reader.result;
-        try { localStorage.setItem('decorGif', reader.result); }
-        catch (_) { setStatus('แสดง GIF ได้ แต่จำไว้ในเครื่องไม่ได้', 'err'); }
+        saveGif(reader.result);
       };
       reader.readAsDataURL(file);
     });
