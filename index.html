@@ -1,7 +1,15 @@
-<style id="it-theme">
-    :root { --bg:#111a27; --panel:#1a2636; --field:#121d2b; --line:#2f4258; --text:#e5edf6; --muted:#8fa3ba; --accent:#38bdf8; }
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dashboard รายการอุปกรณ์</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root { color-scheme: dark; --bg:#111a27; --panel:#1a2636; --field:#121d2b; --line:#2f4258; --text:#e5edf6; --muted:#8fa3ba; --accent:#38bdf8; }
     body {
-      background-color:var(--bg);
+      color:var(--text); font-family:'IBM Plex Sans Thai',sans-serif; background-color:var(--bg);
       background-image:
         radial-gradient(900px 420px at 50% -120px, rgba(56,189,248,.18), transparent 70%),
         linear-gradient(rgba(148,163,184,.06) 1px, transparent 1px),
@@ -9,33 +17,57 @@
       background-size:auto, 32px 32px, 32px 32px;
       animation:gridMove 24s linear infinite;
     }
-    h1 { position:relative; padding-bottom:.45rem; letter-spacing:.01em; }
+    h1 { position:relative; padding-bottom:.45rem; }
     h1::after { content:''; position:absolute; left:0; bottom:0; height:3px; width:100%; border-radius:3px;
       background:linear-gradient(90deg,#38bdf8,#64748b,#38bdf8); background-size:200% 100%; animation:flow 4s linear infinite; }
-    .panel { background:linear-gradient(180deg,#1d2a3c,var(--panel)); border-color:var(--line);
+    .panel { background:linear-gradient(180deg,#1d2a3c,var(--panel)); border:1px solid var(--line);
       box-shadow:0 16px 40px rgba(2,8,20,.45), inset 0 1px 0 rgba(186,230,253,.08); }
-    input[type=text] { background:var(--field); transition:border-color .2s, box-shadow .2s; }
+    input[type=text] { background:var(--field); border-color:var(--line); color:var(--text); font-family:inherit; transition:border-color .2s, box-shadow .2s; }
     input[type=text]:focus { outline:none; border-color:var(--accent); box-shadow:0 0 0 3px rgba(56,189,248,.22); }
+    input::placeholder { color:var(--muted); }
     button, label[for=imageInput] { transition:transform .15s, filter .15s, box-shadow .2s, background-color .2s, border-color .2s; }
-    button:not(:disabled):hover, label[for=imageInput]:hover { transform:translateY(-1px); }
+    button:not(:disabled):hover, label[for=imageInput]:hover { transform:translateY(-1px); filter:brightness(1.12); }
     button:not(:disabled):active { transform:scale(.96); }
-    #totalCount { background:#38bdf8; }
+    button:disabled { opacity:.5; cursor:wait; }
+    :focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
     #openFormBtn { background:linear-gradient(135deg,#38bdf8,#2563eb); animation:ring 2.6s ease-out infinite; }
     #saveBtn { background:linear-gradient(90deg,#38bdf8,#7dd3fc,#38bdf8); background-size:200% 100%; }
     #saveBtn:hover { animation:flow 1.6s linear infinite; }
     thead tr th { background:#142133; color:#93c5fd; font-weight:600; }
-    #tableBody tr { animation:rise .35s ease both; transition:background-color .2s, box-shadow .2s; }
+    #tableBody tr { border-color:var(--line); animation:rise .35s ease both; transition:background-color .2s, box-shadow .2s; }
     #tableBody tr:nth-child(2) { animation-delay:.04s; }
     #tableBody tr:nth-child(3) { animation-delay:.08s; }
     #tableBody tr:nth-child(4) { animation-delay:.12s; }
     #tableBody tr:nth-child(n+5) { animation-delay:.16s; }
     #tableBody tr:hover { background:#22334a; box-shadow:inset 3px 0 0 var(--accent); }
     #tableBody td:first-child { color:#7dd3fc; }
+    #tableBody:empty::after { content:'ยังไม่มีรายการที่จะแสดง'; display:table-cell; padding:1.25rem .5rem; color:var(--muted); }
     .row-img-btn img { transition:transform .25s; }
     .row-img-btn:hover img { transform:scale(1.15); }
     .max-w-4xl > * { animation:rise .5s ease both; }
     .max-w-4xl > :nth-child(3) { animation-delay:.12s; }
     #floatingRowMenu:not(.hidden), #imageLightbox:not(.hidden) img { animation:pop .18s ease both; }
+
+    .modal-backdrop { position:fixed; inset:0; z-index:50; display:flex; align-items:center; justify-content:center; padding:1rem;
+      background:rgba(9,13,22,.72); backdrop-filter:blur(4px); opacity:0; visibility:hidden; transition:opacity .2s ease, visibility .2s ease; }
+    .modal-backdrop.is-open { opacity:1; visibility:visible; }
+    .modal-card { width:100%; max-width:42rem; max-height:calc(100vh - 2rem); overflow-y:auto; opacity:0;
+      transform:translateY(-18px) scale(.98); transition:opacity .22s ease, transform .22s cubic-bezier(.16,1,.3,1); }
+    .modal-backdrop.is-open .modal-card { opacity:1; transform:translateY(0) scale(1); }
+
+    .status-badge { display:inline-flex; align-items:center; gap:.45rem; padding:.3rem .7rem; border-radius:9999px; font-size:.78rem; font-weight:600;
+      border:1px solid rgba(255,255,255,.16); background:rgba(15,20,32,.88); color:#f1f5f9; box-shadow:0 6px 18px rgba(0,0,0,.35); }
+    .status-badge.hidden { display:none; }
+    .status-dot { width:.45rem; height:.45rem; border-radius:9999px; flex-shrink:0; }
+    .status-idle .status-dot { background:#34d399; }
+    .status-busy { border-color:rgba(56,189,248,.65); color:#bae6fd; }
+    .status-busy .status-dot { background:#38bdf8; animation:pulseDot 1s ease-in-out infinite; }
+    .status-ok { border-color:rgba(52,211,153,.65); background:rgba(6,78,59,.88); color:#d1fae5; }
+    .status-ok .status-dot { background:#34d399; }
+    .status-err { border-color:rgba(251,113,133,.75); background:rgba(136,19,55,.9); color:#ffe4e6; }
+    .status-err .status-dot { background:#fb7185; }
+
+    @keyframes pulseDot { 0%,100% { opacity:.35; } 50% { opacity:1; } }
     @keyframes rise { from { opacity:0; transform:translateY(12px); } }
     @keyframes pop { from { opacity:0; transform:scale(.94); } }
     @keyframes flow { to { background-position:-200% 0; } }
@@ -43,3 +75,452 @@
     @keyframes ring { 0% { box-shadow:0 0 0 0 rgba(56,189,248,.55); } 70%,100% { box-shadow:0 0 0 10px rgba(56,189,248,0); } }
     @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation:none !important; transition:none !important; } }
   </style>
+</head>
+<body class="min-h-screen p-4">
+  <div class="max-w-4xl mx-auto space-y-4">
+    <div class="flex items-center justify-between gap-2">
+      <h1 class="text-xl font-bold">Dashboard รายการอุปกรณ์</h1>
+      <div class="flex items-center gap-2">
+        <span id="totalCount" class="bg-sky-400 text-slate-900 font-semibold text-sm px-3 py-1 rounded-full">ทั้งหมด: 0</span>
+        <button id="openFormBtn" type="button" aria-expanded="false" aria-label="เพิ่มรายการ"
+          class="h-9 w-9 rounded-full text-white text-xl font-bold leading-none flex items-center justify-center">+</button>
+      </div>
+    </div>
+
+    <div id="statusMsg" class="hidden status-badge status-idle" role="status">
+      <span class="status-dot"></span>
+      <span id="statusText"></span>
+    </div>
+
+    <div class="panel rounded-xl p-4 space-y-3">
+      <div class="flex gap-2">
+        <input id="search" type="text" placeholder="ค้นหารหัส / ชื่อ / หมายเหตุ..." class="flex-1 min-w-0 border rounded-lg px-3 py-2 text-sm" />
+        <button id="refreshBtn" type="button" class="bg-[#2f4258] px-3 py-2 rounded-lg text-sm">รีเฟรช</button>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-sm text-left border-collapse">
+          <thead>
+            <tr class="border-b border-[#2f4258]">
+              <th class="p-2">รหัสอุปกรณ์</th>
+              <th class="p-2">ชื่อ</th>
+              <th class="p-2">รูปภาพ</th>
+              <th class="p-2">หมายเหตุ</th>
+              <th class="p-2 w-12 text-right"></th>
+            </tr>
+          </thead>
+          <tbody id="tableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div id="formModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="formTitle">
+    <div class="modal-card panel rounded-2xl p-5 space-y-4">
+      <div class="flex items-center justify-between border-b border-[#2f4258] pb-3">
+        <h2 id="formTitle" class="text-base font-semibold text-sky-300">เพิ่มรายการอุปกรณ์</h2>
+        <button id="closeFormBtn" type="button" aria-label="ปิดหน้าต่าง" class="text-sm text-slate-400 hover:text-white px-2 py-1 rounded">✕</button>
+      </div>
+
+      <form id="itemForm" class="grid grid-cols-1 md:grid-cols-2 gap-3">
+        <input id="barcode" type="text" placeholder="รหัสอุปกรณ์" required class="border rounded-lg px-3 py-2 text-sm" />
+        <input id="name" type="text" placeholder="ชื่อ" required class="border rounded-lg px-3 py-2 text-sm" />
+        <input id="note" type="text" placeholder="หมายเหตุ" class="md:col-span-2 border rounded-lg px-3 py-2 text-sm" />
+
+        <div class="md:col-span-2 space-y-2">
+          <div class="flex flex-wrap items-center gap-2">
+            <label for="imageInput" class="cursor-pointer rounded-lg bg-[#121d2b] border border-[#2f4258] px-3 py-2 text-xs text-slate-200 hover:border-sky-400">แนบรูปภาพ</label>
+            <input id="imageInput" type="file" accept="image/*" class="hidden" />
+            <span id="imageName" class="text-xs text-slate-400 truncate max-w-xs">ยังไม่ได้แนบรูป</span>
+            <button id="clearImageBtn" type="button" class="hidden text-xs text-rose-300 hover:underline">ลบรูป</button>
+          </div>
+          <div id="imagePreviewWrap" class="hidden">
+            <img id="imagePreview" alt="ตัวอย่างรูปภาพ" class="h-28 w-28 rounded-lg object-cover border border-[#2f4258] bg-[#121d2b]" />
+          </div>
+        </div>
+
+        <div id="modalStatusMsg" class="hidden md:col-span-2 status-badge status-idle w-fit" role="alert">
+          <span class="status-dot"></span>
+          <span id="modalStatusText"></span>
+        </div>
+
+        <div class="md:col-span-2 flex gap-2 pt-2">
+          <button type="submit" id="saveBtn" class="flex-1 text-slate-900 font-semibold py-2 rounded-lg text-sm">บันทึกข้อมูล</button>
+          <button type="button" id="cancelEditBtn" class="hidden bg-[#2f4258] text-slate-200 px-4 py-2 rounded-lg text-sm">ยกเลิก</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="floatingRowMenu" class="hidden fixed z-50 w-36 rounded-lg border border-[#2f4258] bg-[#121d2b] shadow-xl py-1 text-left text-xs">
+    <button type="button" id="floatingEditBtn" class="w-full px-3 py-1.5 hover:bg-[#22334a]">แก้ไข</button>
+    <button type="button" id="floatingDeleteBtn" class="w-full px-3 py-1.5 text-rose-300 hover:bg-[#22334a]">ลบทิ้ง</button>
+  </div>
+
+  <div id="imageLightbox" class="hidden fixed inset-0 z-50 bg-black/80 p-4 flex items-center justify-center">
+    <div class="relative max-w-2xl w-full">
+      <button id="closeLightboxBtn" type="button" class="absolute -top-10 right-0 text-sm text-slate-200 hover:text-white">ปิด ✕</button>
+      <img id="lightboxImg" alt="รูปขนาดเต็ม" class="max-h-[82vh] w-full object-contain rounded-xl border border-[#2f4258] bg-[#0f1420]" />
+    </div>
+  </div>
+
+  <script>
+    const API_URL = 'https://script.google.com/macros/s/AKfycbzpFsh4JkOIkTlNQW0aFoh1RcCXNXI1PY82FcXqp3CjIU9YmAnRb8UR1gKI61sXlWoD8Q/exec';
+    let items = [];
+    let editingRow = null;
+    let activeMenuRow = null;
+    let deleteArmedRow = null;
+    let attachedImage = '';
+    let attachedImageName = '';
+
+    const $ = id => document.getElementById(id);
+    const statusMsg = $('statusMsg'), statusText = $('statusText');
+    const modalStatusMsg = $('modalStatusMsg'), modalStatusText = $('modalStatusText');
+    const tableBody = $('tableBody'), totalCount = $('totalCount'), searchInput = $('search');
+    const openFormBtn = $('openFormBtn'), closeFormBtn = $('closeFormBtn');
+    const formModal = $('formModal'), formTitle = $('formTitle'), itemForm = $('itemForm');
+    const barcodeInput = $('barcode'), nameInput = $('name'), noteInput = $('note');
+    const imageInput = $('imageInput'), imageNameEl = $('imageName'), clearImageBtn = $('clearImageBtn');
+    const imagePreviewWrap = $('imagePreviewWrap'), imagePreview = $('imagePreview');
+    const saveBtn = $('saveBtn'), cancelEditBtn = $('cancelEditBtn');
+    const floatingRowMenu = $('floatingRowMenu'), floatingEditBtn = $('floatingEditBtn'), floatingDeleteBtn = $('floatingDeleteBtn');
+    const imageLightbox = $('imageLightbox'), lightboxImg = $('lightboxImg'), closeLightboxBtn = $('closeLightboxBtn');
+
+    function setStatus(text, type = 'idle') {
+      const msg = String(text || '').trim();
+      if (!msg) {
+        statusMsg.classList.add('hidden');
+        statusText.textContent = '';
+        return;
+      }
+      statusText.textContent = msg;
+      statusMsg.className = `status-badge status-${type}`;
+    }
+
+    function setModalStatus(text, type = 'idle') {
+      const msg = String(text || '').trim();
+      if (!msg) {
+        modalStatusMsg.classList.add('hidden');
+        modalStatusText.textContent = '';
+        return;
+      }
+      modalStatusText.textContent = msg;
+      modalStatusMsg.className = `md:col-span-2 status-badge status-${type} w-fit`;
+    }
+
+    function escapeHtml(str) {
+      return String(str || '').replace(/[&<>"']/g, m => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[m]));
+    }
+
+    function setFormOpen(open) {
+      formModal.classList.toggle('is-open', open);
+      openFormBtn.setAttribute('aria-expanded', String(open));
+      document.body.classList.toggle('overflow-hidden', open);
+      if (open) setTimeout(() => barcodeInput.focus(), 60);
+      else setModalStatus('');
+    }
+
+    function setImageAttachment(dataUrl = '', fileName = '') {
+      attachedImage = dataUrl || '';
+      attachedImageName = fileName || '';
+      if (attachedImage) {
+        imagePreview.src = attachedImage;
+        imagePreviewWrap.classList.remove('hidden');
+        imageNameEl.textContent = attachedImageName || 'แนบรูปแล้ว';
+        clearImageBtn.classList.remove('hidden');
+      } else {
+        imageInput.value = '';
+        imagePreview.removeAttribute('src');
+        imagePreviewWrap.classList.add('hidden');
+        imageNameEl.textContent = 'ยังไม่ได้แนบรูป';
+        clearImageBtn.classList.add('hidden');
+      }
+    }
+
+    function compressImage(file, maxSize = 900, quality = 0.78) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error('อ่านไฟล์รูปไม่สำเร็จ'));
+        reader.onload = () => {
+          const img = new Image();
+          img.onerror = () => reject(new Error('โหลดรูปภาพไม่สำเร็จ'));
+          img.onload = () => {
+            let { width, height } = img;
+            if (width > maxSize || height > maxSize) {
+              if (width >= height) {
+                height = Math.round((height * maxSize) / width);
+                width = maxSize;
+              } else {
+                width = Math.round((width * maxSize) / height);
+                height = maxSize;
+              }
+            }
+            const canvas = document.createElement('canvas');
+            canvas.width = width;
+            canvas.height = height;
+            canvas.getContext('2d').drawImage(img, 0, 0, width, height);
+            resolve(canvas.toDataURL('image/jpeg', quality));
+          };
+          img.src = reader.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    imageInput.addEventListener('change', async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      try {
+        setModalStatus('กำลังเตรียมรูปภาพ...', 'busy');
+        const compressed = await compressImage(file);
+        setImageAttachment(compressed, file.name);
+        setModalStatus('');
+      } catch (err) {
+        setModalStatus(err.message, 'err');
+      }
+    });
+
+    clearImageBtn.addEventListener('click', () => {
+      setImageAttachment('', '');
+      setModalStatus('');
+    });
+
+    function resetEditMode() {
+      editingRow = null;
+      formTitle.textContent = 'เพิ่มรายการอุปกรณ์';
+      saveBtn.textContent = 'บันทึกข้อมูล';
+      cancelEditBtn.classList.add('hidden');
+      itemForm.reset();
+      setImageAttachment('', '');
+      setModalStatus('');
+    }
+
+    function closeForm() {
+      resetEditMode();
+      setFormOpen(false);
+    }
+
+    openFormBtn.addEventListener('click', () => {
+      resetEditMode();
+      setFormOpen(true);
+    });
+    closeFormBtn.addEventListener('click', closeForm);
+    formModal.addEventListener('click', (e) => { if (e.target === formModal) closeForm(); });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && formModal.classList.contains('is-open')) closeForm();
+    });
+    cancelEditBtn.addEventListener('click', () => {
+      closeForm();
+      setStatus('ยกเลิกการแก้ไขแล้ว', 'idle');
+    });
+
+    function getRowImage(item) {
+      return item?.image || item?.photo || item?.imageUrl || '';
+    }
+
+    function renderTable() {
+      const q = (searchInput.value || '').trim().toLowerCase();
+      const filtered = (Array.isArray(items) ? items : []).filter(i =>
+        [i?.barcode, i?.name, i?.note].some(v => String(v || '').toLowerCase().includes(q))
+      );
+      totalCount.textContent = `ทั้งหมด: ${filtered.length}`;
+      tableBody.innerHTML = filtered.map((i, idx) => {
+        const rowNum = i?.row || (idx + 2);
+        const imgSrc = getRowImage(i);
+        const imgCell = imgSrc
+          ? `<button type="button" class="row-img-btn block rounded overflow-hidden border border-[#2f4258]" data-src="${escapeHtml(imgSrc)}"><img src="${escapeHtml(imgSrc)}" alt="รูป" class="h-10 w-10 object-cover" /></button>`
+          : `<span class="text-xs text-slate-500">-</span>`;
+        return `
+          <tr class="border-b" data-row="${rowNum}">
+            <td class="p-2">${escapeHtml(i?.barcode)}</td>
+            <td class="p-2">${escapeHtml(i?.name)}</td>
+            <td class="p-2">${imgCell}</td>
+            <td class="p-2">${escapeHtml(i?.note)}</td>
+            <td class="p-2 text-right">
+              <button type="button" class="row-menu-btn px-2 py-1 rounded hover:bg-[#2f4258]" aria-label="ตัวเลือก">⋮</button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function syncDeleteButtonState() {
+      const armed = activeMenuRow !== null && deleteArmedRow === activeMenuRow;
+      floatingDeleteBtn.textContent = armed ? 'ยืนยันลบทิ้ง?' : 'ลบทิ้ง';
+      floatingDeleteBtn.className = armed
+        ? 'w-full px-3 py-1.5 font-semibold bg-rose-600/90 text-white hover:bg-rose-600'
+        : 'w-full px-3 py-1.5 text-rose-300 hover:bg-[#22334a]';
+    }
+
+    function closeFloatingMenu() {
+      activeMenuRow = null;
+      deleteArmedRow = null;
+      floatingRowMenu.classList.add('hidden');
+      syncDeleteButtonState();
+    }
+
+    document.addEventListener('click', (e) => {
+      const imgBtn = e.target.closest('.row-img-btn');
+      if (imgBtn) {
+        lightboxImg.src = imgBtn.dataset.src || '';
+        imageLightbox.classList.remove('hidden');
+        return;
+      }
+
+      const menuBtn = e.target.closest('.row-menu-btn');
+      if (menuBtn) {
+        const rowNum = Number(menuBtn.closest('tr[data-row]')?.dataset?.row);
+        if (!rowNum) return;
+        if (activeMenuRow === rowNum && !floatingRowMenu.classList.contains('hidden')) {
+          closeFloatingMenu();
+          return;
+        }
+        activeMenuRow = rowNum;
+        if (deleteArmedRow !== rowNum) deleteArmedRow = null;
+        syncDeleteButtonState();
+
+        const rect = menuBtn.getBoundingClientRect();
+        floatingRowMenu.classList.remove('hidden');
+        const menuW = floatingRowMenu.offsetWidth || 144;
+        const menuH = floatingRowMenu.offsetHeight || 72;
+        const left = Math.max(8, Math.min(window.innerWidth - menuW - 8, rect.right - menuW));
+        const openUp = (window.innerHeight - rect.bottom) < (menuH + 12);
+        const top = openUp ? Math.max(8, rect.top - menuH - 4) : (rect.bottom + 4);
+        floatingRowMenu.style.left = left + 'px';
+        floatingRowMenu.style.top = top + 'px';
+        return;
+      }
+
+      if (!e.target.closest('#floatingRowMenu')) closeFloatingMenu();
+    });
+
+    closeLightboxBtn.addEventListener('click', () => imageLightbox.classList.add('hidden'));
+    imageLightbox.addEventListener('click', (e) => {
+      if (e.target === imageLightbox) imageLightbox.classList.add('hidden');
+    });
+
+    window.addEventListener('scroll', closeFloatingMenu, true);
+    window.addEventListener('resize', closeFloatingMenu);
+
+    floatingEditBtn.addEventListener('click', () => {
+      const rowNum = activeMenuRow;
+      closeFloatingMenu();
+      if (!rowNum) return;
+      const item = items.find((x, idx) => (x?.row || (idx + 2)) === rowNum);
+      if (!item) return;
+      editingRow = rowNum;
+      barcodeInput.value = item.barcode || '';
+      nameInput.value = item.name || '';
+      noteInput.value = item.note || '';
+      setImageAttachment(getRowImage(item), item.imageName || (getRowImage(item) ? 'รูปที่แนบไว้' : ''));
+      formTitle.textContent = `แก้ไขรายการ (แถวที่ ${rowNum})`;
+      saveBtn.textContent = 'อัปเดตข้อมูล';
+      cancelEditBtn.classList.remove('hidden');
+      setModalStatus('');
+      setFormOpen(true);
+    });
+
+    floatingDeleteBtn.addEventListener('click', async () => {
+      const rowNum = activeMenuRow;
+      if (!rowNum) return;
+
+      if (deleteArmedRow !== rowNum) {
+        deleteArmedRow = rowNum;
+        syncDeleteButtonState();
+        return;
+      }
+
+      closeFloatingMenu();
+      items = items.filter((x, idx) => (x?.row || (idx + 2)) !== rowNum);
+      renderTable();
+      if (editingRow === rowNum) closeForm();
+      setStatus('กำลังลบ...', 'busy');
+
+      try {
+        await fetch(API_URL, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action: 'delete', row: rowNum })
+        });
+        setStatus('ลบทิ้งแล้ว', 'ok');
+      } catch (err) {
+        setStatus('ลบไม่สำเร็จ: ' + err.message, 'err');
+      }
+    });
+
+    function loadDataJsonp() {
+      return new Promise((resolve, reject) => {
+        const cb = 'cb_' + Date.now();
+        const s = document.createElement('script');
+        const timer = setTimeout(() => { cleanup(); reject(new Error('timeout')); }, 8000);
+        function cleanup() { clearTimeout(timer); delete window[cb]; s.remove(); }
+        window[cb] = (data) => { cleanup(); resolve(data); };
+        s.src = API_URL + (API_URL.includes('?') ? '&' : '?') + 'callback=' + cb;
+        s.onerror = () => { cleanup(); reject(new Error('jsonp failed')); };
+        document.body.appendChild(s);
+      });
+    }
+
+    async function loadData() {
+      setStatus('กำลังโหลดข้อมูล...', 'busy');
+      try {
+        const data = await loadDataJsonp();
+        items = Array.isArray(data) ? data : (Array.isArray(data?.data) ? data.data : []);
+        renderTable();
+        setStatus('', 'idle');
+      } catch (err) {
+        setStatus('โหลดข้อมูลไม่สำเร็จ: ' + err.message, 'err');
+      }
+    }
+
+    itemForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      saveBtn.disabled = true;
+      const isEdit = Boolean(editingRow);
+      const targetRow = editingRow;
+      const payload = {
+        action: isEdit ? 'update' : 'create',
+        row: targetRow || undefined,
+        barcode: barcodeInput.value.trim(),
+        name: nameInput.value.trim(),
+        note: noteInput.value.trim(),
+        image: attachedImage,
+        imageName: attachedImageName
+      };
+
+      setModalStatus(isEdit ? 'กำลังอัปเดต...' : 'กำลังบันทึก...', 'busy');
+
+      try {
+        await fetch(API_URL, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(payload)
+        });
+        if (isEdit) {
+          const idx = items.findIndex((x, i) => (x?.row || (i + 2)) === targetRow);
+          if (idx !== -1) items[idx] = { ...items[idx], ...payload };
+        } else {
+          const nextRow = items.reduce((max, x, i) => Math.max(max, x?.row || (i + 2)), 1) + 1;
+          items.push({ row: nextRow, ...payload });
+        }
+        renderTable();
+        closeForm();
+        setStatus(isEdit ? 'อัปเดตแล้ว' : 'บันทึกแล้ว', 'ok');
+      } catch (err) {
+        setModalStatus('บันทึกไม่สำเร็จ: ' + err.message, 'err');
+      } finally {
+        saveBtn.disabled = false;
+      }
+    });
+
+    $('refreshBtn').addEventListener('click', loadData);
+    searchInput.addEventListener('input', renderTable);
+
+    renderTable();
+    loadData();
+  </script>
+</body>
+</html>
