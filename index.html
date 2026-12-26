@@ -53,7 +53,7 @@
     #lightboxImg { cursor:zoom-in; touch-action:none; user-select:none; transition:transform .2s ease; }
     #lightboxImg.zoomed { cursor:grab; }
     #lightboxImg.dragging { transition:none; cursor:grabbing; }
-    #imagePreview { cursor:zoom-in; }
+    #imagePreviewWrap img { cursor:zoom-in; }
     .row-img-btn { cursor:zoom-in; }
     .modal-backdrop { position:fixed; inset:0; z-index:50; display:flex; align-items:center; justify-content:center; padding:1rem;
       background:rgba(9,13,22,.72); backdrop-filter:blur(4px); opacity:0; visibility:hidden; transition:opacity .2s ease, visibility .2s ease; }
@@ -135,14 +135,12 @@
 
         <div class="md:col-span-2 space-y-2">
           <div class="flex flex-wrap items-center gap-2">
-            <label for="imageInput" class="cursor-pointer rounded-lg bg-[#121d2b] border border-[#2f4258] px-3 py-2 text-xs text-slate-200 hover:border-sky-400">แนบรูปภาพ</label>
-            <input id="imageInput" type="file" accept="image/*" class="hidden" />
+            <label for="imageInput" class="cursor-pointer rounded-lg bg-[#121d2b] border border-[#2f4258] px-3 py-2 text-xs text-slate-200 hover:border-sky-400">แนบรูปภาพ (สูงสุด 3 รูป)</label>
+            <input id="imageInput" type="file" accept="image/*" multiple class="hidden" />
             <span id="imageName" class="text-xs text-slate-400 truncate max-w-xs">ยังไม่ได้แนบรูป</span>
-            <button id="clearImageBtn" type="button" class="hidden text-xs text-rose-300 hover:underline">ลบรูป</button>
+            <button id="clearImageBtn" type="button" class="hidden text-xs text-rose-300 hover:underline">ลบทั้งหมด</button>
           </div>
-          <div id="imagePreviewWrap" class="hidden">
-            <img id="imagePreview" alt="ตัวอย่างรูปภาพ" class="h-28 w-28 rounded-lg object-cover border border-[#2f4258] bg-[#121d2b]" />
-          </div>
+          <div id="imagePreviewWrap" class="hidden flex flex-wrap gap-3"></div>
         </div>
 
         <div id="modalStatusMsg" class="hidden md:col-span-2 status-badge status-idle w-fit" role="alert">
@@ -179,8 +177,8 @@
     let editingRow = null;
     let activeMenuRow = null;
     let deleteArmedRow = null;
-    let attachedImage = '';
-    let attachedImageName = '';
+    const MAX_IMAGES = 3;
+    let attached = []; // [{ data, name }]
 
     const $ = id => document.getElementById(id);
     const statusMsg = $('statusMsg'), statusText = $('statusText');
@@ -190,7 +188,7 @@
     const formModal = $('formModal'), formTitle = $('formTitle'), itemForm = $('itemForm');
     const barcodeInput = $('barcode'), nameInput = $('name'), noteInput = $('note');
     const imageInput = $('imageInput'), imageNameEl = $('imageName'), clearImageBtn = $('clearImageBtn');
-    const imagePreviewWrap = $('imagePreviewWrap'), imagePreview = $('imagePreview');
+    const imagePreviewWrap = $('imagePreviewWrap');
     const saveBtn = $('saveBtn'), cancelEditBtn = $('cancelEditBtn');
     const floatingRowMenu = $('floatingRowMenu'), floatingEditBtn = $('floatingEditBtn'), floatingDeleteBtn = $('floatingDeleteBtn');
     const imageLightbox = $('imageLightbox'), lightboxImg = $('lightboxImg'), closeLightboxBtn = $('closeLightboxBtn');
@@ -231,22 +229,25 @@
       else setModalStatus('');
     }
 
-    function setImageAttachment(dataUrl = '', fileName = '') {
-      attachedImage = dataUrl || '';
-      attachedImageName = fileName || '';
-      if (attachedImage) {
-        imagePreview.src = attachedImage;
-        imagePreviewWrap.classList.remove('hidden');
-        imageNameEl.textContent = attachedImageName || 'แนบรูปแล้ว';
-        clearImageBtn.classList.remove('hidden');
-      } else {
-        imageInput.value = '';
-        imagePreview.removeAttribute('src');
-        imagePreviewWrap.classList.add('hidden');
-        imageNameEl.textContent = 'ยังไม่ได้แนบรูป';
-        clearImageBtn.classList.add('hidden');
-      }
+    function setAttachments(list = []) {
+      attached = list.slice(0, MAX_IMAGES);
+      imageInput.value = '';
+      imagePreviewWrap.classList.toggle('hidden', !attached.length);
+      clearImageBtn.classList.toggle('hidden', !attached.length);
+      imageNameEl.textContent = attached.length ? `แนบแล้ว ${attached.length}/${MAX_IMAGES} รูป` : 'ยังไม่ได้แนบรูป';
+      imagePreviewWrap.innerHTML = attached.map((img, n) => `
+        <div class="relative">
+          <button type="button" class="row-img-btn block" data-src="${escapeHtml(img.data)}">
+            <img src="${escapeHtml(img.data)}" alt="รูปที่ ${n + 1}" class="h-28 w-28 rounded-lg object-cover border border-[#2f4258]" />
+          </button>
+          <button type="button" data-remove="${n}" aria-label="ลบรูปที่ ${n + 1}" class="absolute -top-2 -right-2 h-6 w-6 rounded-full bg-rose-600 text-white text-xs">✕</button>
+        </div>`).join('');
     }
+
+    imagePreviewWrap.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-remove]');
+      if (btn) setAttachments(attached.filter((_, n) => n !== Number(btn.dataset.remove)));
+    });
 
     function compressImage(file, maxSize = 900, quality = 0.78) {
       return new Promise((resolve, reject) => {
@@ -287,20 +288,29 @@
     }
 
     imageInput.addEventListener('change', async (e) => {
-      const file = e.target.files?.[0];
-      if (!file) return;
+      const files = [...(e.target.files || [])];
+      if (!files.length) return;
+      const room = MAX_IMAGES - attached.length;
       try {
+        saveBtn.disabled = true;
         setModalStatus('กำลังเตรียมรูปภาพ...', 'busy');
-        const compressed = await compressImage(file);
-        setImageAttachment(compressed, file.name);
-        setModalStatus('');
+        const added = [];
+        for (const file of files.slice(0, room)) {
+          added.push({ data: await compressImage(file), name: file.name });
+        }
+        setAttachments([...attached, ...added]);
+        if (files.length > room) setModalStatus('แนบได้สูงสุด 3 รูป รูปที่เกินไม่ถูกเพิ่ม', 'err');
+        else setModalStatus('');
       } catch (err) {
         setModalStatus(err.message, 'err');
+      } finally {
+        saveBtn.disabled = false;
+        imageInput.value = '';
       }
     });
 
     clearImageBtn.addEventListener('click', () => {
-      setImageAttachment('', '');
+      setAttachments([]);
       setModalStatus('');
     });
 
@@ -310,7 +320,7 @@
       saveBtn.textContent = 'บันทึกข้อมูล';
       cancelEditBtn.classList.add('hidden');
       itemForm.reset();
-      setImageAttachment('', '');
+      setAttachments([]);
       setModalStatus('');
     }
 
@@ -333,8 +343,10 @@
       setStatus('ยกเลิกการแก้ไขแล้ว', 'idle');
     });
 
-    function getRowImage(item) {
-      return item?.image || item?.photo || item?.imageUrl || '';
+    function getRowImages(item) {
+      if (Array.isArray(item?.images)) return item.images.filter(Boolean);
+      const one = item?.image || item?.photo || item?.imageUrl;
+      return one ? [one] : [];
     }
 
     function renderTable() {
@@ -345,9 +357,9 @@
       totalCount.textContent = `ทั้งหมด: ${filtered.length}`;
       tableBody.innerHTML = filtered.map((i, idx) => {
         const rowNum = i?.row || (idx + 2);
-        const imgSrc = getRowImage(i);
-        const imgCell = imgSrc
-          ? `<button type="button" class="row-img-btn block rounded overflow-hidden border border-[#2f4258]" data-src="${escapeHtml(imgSrc)}"><img src="${escapeHtml(imgSrc)}" alt="รูป" class="h-10 w-10 object-cover" /></button>`
+        const imgs = getRowImages(i);
+        const imgCell = imgs.length
+          ? `<div class="flex gap-1">${imgs.map(src => `<button type="button" class="row-img-btn shrink-0 rounded overflow-hidden border border-[#2f4258]" data-src="${escapeHtml(src)}"><img src="${escapeHtml(src)}" alt="รูป" class="h-10 w-10 object-cover" /></button>`).join('')}</div>`
           : `<span class="text-xs text-slate-500">-</span>`;
         return `
           <tr class="border-b" data-row="${rowNum}">
@@ -446,8 +458,6 @@
       imageLightbox.classList.add('hidden');
     }
 
-    imagePreview.addEventListener('click', () => openLightbox(imagePreview.src));
-
     lightboxImg.addEventListener('pointerdown', (e) => {
       e.preventDefault();
       lightboxImg.setPointerCapture(e.pointerId);
@@ -516,7 +526,8 @@
       barcodeInput.value = item.barcode || '';
       nameInput.value = item.name || '';
       noteInput.value = item.note || '';
-      setImageAttachment(getRowImage(item), item.imageName || (getRowImage(item) ? 'รูปที่แนบไว้' : ''));
+      const names = String(item.imageName || '').split('|');
+      setAttachments(getRowImages(item).map((data, n) => ({ data, name: names[n] || '' })));
       formTitle.textContent = `แก้ไขรายการ (แถวที่ ${rowNum})`;
       saveBtn.textContent = 'อัปเดตข้อมูล';
       cancelEditBtn.classList.remove('hidden');
@@ -589,8 +600,8 @@
         barcode: barcodeInput.value.trim(),
         name: nameInput.value.trim(),
         note: noteInput.value.trim(),
-        image: attachedImage,
-        imageName: attachedImageName
+        images: attached.map(a => a.data),
+        imageName: attached.map(a => a.name).join('|')
       };
 
       setModalStatus(isEdit ? 'กำลังอัปเดต...' : 'กำลังบันทึก...', 'busy');
@@ -604,7 +615,7 @@
         });
         if (isEdit) {
           const idx = items.findIndex((x, i) => (x?.row || (i + 2)) === targetRow);
-          if (idx !== -1) items[idx] = { ...items[idx], ...payload, imageUrl: payload.image };
+          if (idx !== -1) items[idx] = { ...items[idx], ...payload };
         } else {
           const nextRow = items.reduce((max, x, i) => Math.max(max, x?.row || (i + 2)), 1) + 1;
           items.push({ row: nextRow, ...payload });
