@@ -143,6 +143,11 @@
           </div>
         </div>
 
+        <div id="modalStatusMsg" class="hidden md:col-span-2 status-badge status-idle w-fit" role="alert">
+          <span class="status-dot"></span>
+          <span id="modalStatusText"></span>
+        </div>
+
         <div class="md:col-span-2 flex gap-2 pt-2">
           <button type="submit" id="saveBtn" class="flex-1 bg-[#5eb6c9] text-slate-900 font-semibold py-2 rounded-lg text-sm">
             บันทึกข้อมูล
@@ -178,6 +183,8 @@
 
     const statusMsg = document.getElementById('statusMsg');
     const statusText = document.getElementById('statusText');
+    const modalStatusMsg = document.getElementById('modalStatusMsg');
+    const modalStatusText = document.getElementById('modalStatusText');
     const tableBody = document.getElementById('tableBody');
     const totalCount = document.getElementById('totalCount');
     const searchInput = document.getElementById('search');
@@ -215,6 +222,18 @@
       statusMsg.classList.remove('hidden');
     }
 
+    function setModalStatus(text, type = 'idle') {
+      const msg = String(text || '').trim();
+      if (!msg) {
+        modalStatusMsg.classList.add('hidden');
+        modalStatusText.textContent = '';
+        return;
+      }
+      modalStatusText.textContent = msg;
+      modalStatusMsg.className = `md:col-span-2 status-badge status-${type} w-fit`;
+      modalStatusMsg.classList.remove('hidden');
+    }
+
     function escapeHtml(str) {
       return String(str || '').replace(/[&<>"']/g, m => ({
         '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
@@ -227,6 +246,8 @@
       document.body.classList.toggle('overflow-hidden', open);
       if (open) {
         setTimeout(() => barcodeInput.focus(), 60);
+      } else {
+        setModalStatus('');
       }
     }
 
@@ -281,16 +302,19 @@
       const file = e.target.files?.[0];
       if (!file) return;
       try {
-        setStatus('กำลังเตรียมรูปภาพ...', 'busy');
+        setModalStatus('กำลังเตรียมรูปภาพ...', 'busy');
         const compressed = await compressImage(file);
         setImageAttachment(compressed, file.name);
-        setStatus('', 'idle');
+        setModalStatus('');
       } catch (err) {
-        setStatus(err.message, 'err');
+        setModalStatus(err.message, 'err');
       }
     });
 
-    clearImageBtn.addEventListener('click', () => setImageAttachment('', ''));
+    clearImageBtn.addEventListener('click', () => {
+      setImageAttachment('', '');
+      setModalStatus('');
+    });
 
     openFormBtn.addEventListener('click', () => {
       resetEditMode();
@@ -323,6 +347,7 @@
       cancelEditBtn.classList.add('hidden');
       itemForm.reset();
       setImageAttachment('', '');
+      setModalStatus('');
     }
 
     cancelEditBtn.addEventListener('click', () => {
@@ -433,8 +458,8 @@
       formTitle.textContent = `แก้ไขรายการ (แถวที่ ${rowNum})`;
       saveBtn.textContent = 'อัปเดตข้อมูล';
       cancelEditBtn.classList.remove('hidden');
+      setModalStatus('');
       setFormOpen(true);
-      setStatus(`กำลังแก้ไขแถวที่ ${rowNum}`, 'busy');
     });
 
     floatingDeleteBtn.addEventListener('click', async () => {
@@ -509,18 +534,7 @@
         imageName: attachedImageName
       };
 
-      if (isEdit) {
-        const idx = items.findIndex((x, i) => (x?.row || (i + 2)) === targetRow);
-        if (idx !== -1) items[idx] = { ...items[idx], ...payload };
-      } else {
-        const nextRow = items.reduce((max, x, i) => Math.max(max, x?.row || (i + 2)), 1) + 1;
-        items.push({ row: nextRow, ...payload });
-      }
-      renderTable();
-      resetEditMode();
-      setFormOpen(false);
-      setStatus(isEdit ? 'กำลังอัปเดต...' : 'กำลังบันทึก...', 'busy');
-      saveBtn.disabled = false;
+      setModalStatus(isEdit ? 'กำลังอัปเดต...' : 'กำลังบันทึก...', 'busy');
 
       try {
         await fetch(API_URL, {
@@ -529,9 +543,21 @@
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
           body: JSON.stringify(payload)
         });
+        if (isEdit) {
+          const idx = items.findIndex((x, i) => (x?.row || (i + 2)) === targetRow);
+          if (idx !== -1) items[idx] = { ...items[idx], ...payload };
+        } else {
+          const nextRow = items.reduce((max, x, i) => Math.max(max, x?.row || (i + 2)), 1) + 1;
+          items.push({ row: nextRow, ...payload });
+        }
+        renderTable();
+        resetEditMode();
+        setFormOpen(false);
         setStatus(isEdit ? 'อัปเดตแล้ว' : 'บันทึกแล้ว', 'ok');
       } catch (err) {
-        setStatus('บันทึกไม่สำเร็จ: ' + err.message, 'err');
+        setModalStatus('บันทึกไม่สำเร็จ: ' + err.message, 'err');
+      } finally {
+        saveBtn.disabled = false;
       }
     });
 
