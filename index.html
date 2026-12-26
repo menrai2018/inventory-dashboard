@@ -135,7 +135,9 @@
 
         <div class="md:col-span-2 space-y-2">
           <div class="flex flex-wrap items-center gap-2">
-            <label for="imageInput" class="cursor-pointer rounded-lg bg-[#121d2b] border border-[#2f4258] px-3 py-2 text-xs text-slate-200 hover:border-sky-400">แนบรูปภาพ (สูงสุด 3 รูป)</label>
+            <button id="cameraBtn" type="button" aria-label="ถ่ายรูป" title="ถ่ายรูป" class="h-11 w-11 rounded-lg bg-[#121d2b] border border-[#2f4258] text-xl hover:border-sky-400">📷</button>
+            <label for="imageInput" aria-label="เลือกรูปจากเครื่อง" title="เลือกรูปจากเครื่อง" class="h-11 w-11 flex items-center justify-center cursor-pointer rounded-lg bg-[#121d2b] border border-[#2f4258] text-xl hover:border-sky-400">🖼️</label>
+            <input id="cameraInput" type="file" accept="image/*" capture="environment" class="hidden" />
             <input id="imageInput" type="file" accept="image/*" multiple class="hidden" />
             <span id="imageName" class="text-xs text-slate-400 truncate max-w-xs">ยังไม่ได้แนบรูป</span>
             <button id="clearImageBtn" type="button" class="hidden text-xs text-rose-300 hover:underline">ลบทั้งหมด</button>
@@ -153,6 +155,14 @@
           <button type="button" id="cancelEditBtn" class="hidden bg-[#2f4258] text-slate-200 px-4 py-2 rounded-lg text-sm">ยกเลิก</button>
         </div>
       </form>
+    </div>
+  </div>
+
+  <div id="cameraModal" class="hidden fixed inset-0 bg-black/90 p-4 flex flex-col items-center justify-center gap-4" style="z-index:70">
+    <video id="cameraVideo" autoplay playsinline muted class="max-h-[75vh] w-full max-w-2xl rounded-xl bg-black"></video>
+    <div class="flex gap-3">
+      <button id="shutterBtn" type="button" class="bg-sky-400 text-slate-900 font-semibold px-8 py-3 rounded-full">ถ่าย</button>
+      <button id="closeCameraBtn" type="button" class="bg-[#2f4258] px-5 py-3 rounded-full text-sm">ปิด</button>
     </div>
   </div>
 
@@ -287,8 +297,7 @@
       });
     }
 
-    imageInput.addEventListener('change', async (e) => {
-      const files = [...(e.target.files || [])];
+    async function addFiles(files) {
       if (!files.length) return;
       const room = MAX_IMAGES - attached.length;
       try {
@@ -305,9 +314,65 @@
         setModalStatus(err.message, 'err');
       } finally {
         saveBtn.disabled = false;
-        imageInput.value = '';
+      }
+    }
+
+    const cameraInput = $('cameraInput'), cameraModal = $('cameraModal'), cameraVideo = $('cameraVideo');
+    let cameraStream = null;
+    let cameraRequest = 0;
+
+    [imageInput, cameraInput].forEach(input => input.addEventListener('change', async () => {
+      const files = [...input.files];
+      input.value = '';
+      await addFiles(files);
+    }));
+
+    function closeCamera() {
+      cameraRequest++;
+      cameraStream?.getTracks().forEach(track => track.stop());
+      cameraStream = null;
+      cameraVideo.srcObject = null;
+      cameraModal.classList.add('hidden');
+    }
+
+    $('cameraBtn').addEventListener('click', async () => {
+      if (attached.length >= MAX_IMAGES) {
+        setModalStatus('แนบครบ 3 รูปแล้ว ลบรูปเดิมก่อน', 'err');
+        return;
+      }
+      // เบราว์เซอร์ที่เปิดกล้องสดไม่ได้ ให้ใช้กล้องของเครื่องแทน
+      if (!navigator.mediaDevices?.getUserMedia) { cameraInput.click(); return; }
+      const request = ++cameraRequest;
+      cameraModal.classList.remove('hidden');
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: 'environment', width: { ideal: 1920 } }, audio: false
+        });
+        if (request !== cameraRequest) { stream.getTracks().forEach(t => t.stop()); return; }
+        cameraStream = stream;
+        cameraVideo.srcObject = stream;
+      } catch (err) {
+        closeCamera();
+        setModalStatus('เปิดกล้องไม่ได้ กรุณาอนุญาตการใช้กล้อง หรือเลือกรูปจากเครื่อง', 'err');
       }
     });
+
+    $('shutterBtn').addEventListener('click', () => {
+      if (!cameraVideo.videoWidth) return;
+      const canvas = document.createElement('canvas');
+      canvas.width = cameraVideo.videoWidth;
+      canvas.height = cameraVideo.videoHeight;
+      canvas.getContext('2d').drawImage(cameraVideo, 0, 0);
+      closeCamera();
+      canvas.toBlob(blob => addFiles([new File([blob], `photo-${Date.now()}.jpg`, { type: 'image/jpeg' })]), 'image/jpeg', 0.92);
+    });
+    $('closeCameraBtn').addEventListener('click', closeCamera);
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && !cameraModal.classList.contains('hidden')) {
+        e.stopPropagation();
+        closeCamera();
+      }
+    }, true);
 
     clearImageBtn.addEventListener('click', () => {
       setAttachments([]);
