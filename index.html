@@ -5,8 +5,6 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Dashboard รายการอุปกรณ์</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <script src="https://unpkg.com/html5-qrcode"></script>
-  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <style>
     :root { color-scheme: dark; --bg:#1b2130; --panel:#252d3f; --field:#1f2636; --line:#3a455c; --text:#e6e9f0; --muted:#9aa5bb; --accent:#5eb6c9; }
@@ -22,59 +20,6 @@
     #tableBody tr:hover { background:#2d374d; }
     #tableBody td:first-child { color:#8fd3e0; }
     #tableBody:empty::after { content:'ยังไม่มีรายการที่จะแสดง'; display:table-cell; padding:1.25rem .5rem; color:var(--muted); }
-    #ocrChips button { background:var(--panel); color:#8fd3e0; border-color:var(--accent); }
-
-    #reader { position: relative; min-height: 260px; background: #0f1420; }
-    #reader > div:first-child { border: none !important; }
-    #reader img, #qr-shaded-region { display: none !important; }
-    #reader video {
-      width: 100% !important;
-      height: auto !important;
-      max-height: 360px;
-      object-fit: cover;
-      display: block;
-      filter: contrast(1.08) saturate(1.06);
-    }
-    .scan-reticle {
-      position: absolute;
-      inset: 0;
-      pointer-events: none;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      background: radial-gradient(circle at center, transparent 42%, rgba(15, 20, 32, 0.52) 100%);
-    }
-    .scan-box {
-      position: relative;
-      width: min(82%, 340px);
-      height: 132px;
-      border-radius: 14px;
-      box-shadow: 0 0 0 9999px rgba(15, 20, 32, 0.35);
-      overflow: hidden;
-    }
-    .scan-box::before, .scan-box::after {
-      content: '';
-      position: absolute;
-      width: 22px;
-      height: 22px;
-      border-color: #5eb6c9;
-      border-style: solid;
-    }
-    .scan-box::before { top: 0; left: 0; border-width: 3px 0 0 3px; border-top-left-radius: 10px; }
-    .scan-box::after { bottom: 0; right: 0; border-width: 0 3px 3px 0; border-bottom-right-radius: 10px; }
-    .scan-line {
-      position: absolute;
-      left: 8%;
-      right: 8%;
-      height: 2px;
-      background: linear-gradient(90deg, transparent, #5eb6c9, transparent);
-      box-shadow: 0 0 10px #5eb6c9;
-      animation: scanSweep 2.2s ease-in-out infinite;
-    }
-    @keyframes scanSweep {
-      0%, 100% { top: 14%; opacity: 0.4; }
-      50% { top: 84%; opacity: 1; }
-    }
 
     .status-badge {
       display: inline-flex;
@@ -102,78 +47,43 @@
 </head>
 <body class="min-h-screen p-4">
   <div class="max-w-4xl mx-auto space-y-4">
-    <div class="flex items-center justify-between">
+    <div class="flex items-center justify-between gap-2">
       <h1 class="text-xl font-bold">Dashboard รายการอุปกรณ์</h1>
-      <span id="totalCount" class="bg-[#5eb6c9] text-slate-900 font-semibold text-sm px-3 py-1 rounded-full">ทั้งหมด: 0</span>
+      <div class="flex items-center gap-2">
+        <span id="totalCount" class="bg-[#5eb6c9] text-slate-900 font-semibold text-sm px-3 py-1 rounded-full">ทั้งหมด: 0</span>
+        <button id="openFormBtn" type="button" aria-expanded="false" aria-label="เพิ่มรายการ"
+          class="h-9 w-9 rounded-full bg-[#3f9c7f] text-white text-xl font-bold leading-none flex items-center justify-center shadow">
+          +
+        </button>
+      </div>
     </div>
 
-    <div class="panel rounded-xl shadow-lg p-4 space-y-3">
-      <button id="scanBtn" type="button" class="w-full bg-[#3f9c7f] text-white px-4 py-2.5 rounded-lg text-sm font-medium">
-        เปิดกล้องสแกนบาร์โค้ด / อ่านป้าย
-      </button>
+    <div id="formPanel" class="hidden panel rounded-xl shadow-lg p-4 space-y-3">
+      <div class="flex items-center justify-between">
+        <h2 id="formTitle" class="text-sm font-semibold text-[#8fd3e0]">เพิ่มรายการอุปกรณ์</h2>
+        <button id="closeFormBtn" type="button" class="text-xs text-slate-400 hover:text-white px-2 py-1 rounded">ปิด</button>
+      </div>
 
-      <div id="cameraPanel" class="hidden relative bg-[#0f1420] rounded-2xl overflow-hidden border border-[#3a455c] shadow-xl">
-        <div class="relative">
-          <div id="reader" class="w-full cursor-pointer"></div>
-          <div class="scan-reticle">
-            <div class="scan-box">
-              <div class="scan-line"></div>
-            </div>
+      <form id="itemForm" class="grid grid-cols-1 md:grid-cols-2 gap-3">
+        <input id="barcode" type="text" placeholder="รหัสอุปกรณ์" required class="border rounded-lg px-3 py-2 text-sm" />
+        <input id="name" type="text" placeholder="ชื่อ" required class="border rounded-lg px-3 py-2 text-sm" />
+        <input id="note" type="text" placeholder="หมายเหตุ" class="md:col-span-2 border rounded-lg px-3 py-2 text-sm" />
+
+        <div class="md:col-span-2 space-y-2">
+          <div class="flex flex-wrap items-center gap-2">
+            <label for="imageInput" class="cursor-pointer rounded-lg bg-[#1f2636] border border-[#3a455c] px-3 py-2 text-xs text-slate-200 hover:border-[#5eb6c9]">
+              แนบรูปภาพ
+            </label>
+            <input id="imageInput" type="file" accept="image/*" class="hidden" />
+            <span id="imageName" class="text-xs text-slate-400 truncate max-w-xs">ยังไม่ได้แนบรูป</span>
+            <button id="clearImageBtn" type="button" class="hidden text-xs text-rose-300 hover:underline">ลบรูป</button>
           </div>
-          <div id="focusRing" class="hidden pointer-events-none fixed z-40 h-14 w-14 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-[#5eb6c9]"></div>
-          <div id="textOverlay" class="absolute z-10 overflow-hidden pointer-events-none"></div>
-
-          <div class="absolute top-2.5 left-2.5 z-20">
-            <span id="camBadge" class="status-badge status-idle backdrop-blur">
-              <span class="status-dot"></span>
-              <span id="focusHint">แตะที่ภาพเพื่อโฟกัส</span>
-            </span>
-          </div>
-
-          <button id="switchCamBtn" type="button" class="absolute top-2.5 right-2.5 z-20 rounded-full bg-slate-950/75 px-3 py-1 text-[11px] text-slate-100 backdrop-blur hover:bg-slate-900">
-            สลับกล้อง
-          </button>
-
-          <button id="foundCode" type="button" class="hidden absolute z-20 bottom-16 left-3 right-3 rounded-xl border border-[#5eb6c9] bg-slate-950/90 px-3 py-2 text-sm text-white backdrop-blur break-all"></button>
-
-          <div class="absolute inset-x-0 bottom-0 z-20 flex items-center justify-between gap-2 px-3 py-2.5 bg-gradient-to-t from-slate-950/90 via-slate-950/60 to-transparent">
-            <button id="pickImageBtn" type="button" class="rounded-lg bg-amber-400/95 text-slate-950 px-3.5 py-1.5 text-xs font-semibold shadow">
-              เลือกรูป
-            </button>
-            <div class="flex items-center gap-2">
-              <button id="ocrFromImageBtn" type="button" class="hidden rounded-lg bg-indigo-500/95 text-white px-3 py-1.5 text-xs font-semibold shadow">
-                OCR หาตัวอักษร
-              </button>
-              <button id="stopBtn" type="button" class="rounded-lg bg-slate-800/90 text-slate-100 border border-white/15 px-3 py-1.5 text-xs backdrop-blur">
-                ปิดกล้อง
-              </button>
-            </div>
+          <div id="imagePreviewWrap" class="hidden">
+            <img id="imagePreview" alt="ตัวอย่างรูปภาพ" class="h-28 w-28 rounded-lg object-cover border border-[#3a455c] bg-[#1f2636]" />
           </div>
         </div>
 
-        <label id="zoomRow" class="hidden items-center gap-2 px-3 py-2 text-xs bg-[#181e2c] border-t border-[#3a455c]">
-          <span class="text-slate-400">ซูม</span>
-          <input id="zoom" type="range" class="flex-1" />
-        </label>
-      </div>
-
-      <input id="imagePickerInput" type="file" accept="image/*" class="hidden" />
-
-      <div id="ocrBox" class="hidden bg-[#1f2636] border border-[#3a455c] rounded-lg p-3 space-y-2">
-        <p id="ocrStatus" class="text-xs font-medium text-indigo-300"></p>
-        <div id="ocrChips" class="flex flex-wrap gap-1.5"></div>
-        <details class="text-xs text-slate-400">
-          <summary class="cursor-pointer font-medium">ดูข้อความทั้งหมดที่อ่านได้</summary>
-          <pre id="ocrRawText" class="mt-1 whitespace-pre-wrap bg-[#1b2130] border border-[#3a455c] rounded p-2 text-[11px] max-h-32 overflow-y-auto"></pre>
-        </details>
-      </div>
-
-      <form id="itemForm" class="grid grid-cols-1 md:grid-cols-2 gap-3 pt-1">
-        <input id="barcode" type="text" placeholder="รหัสอุปกรณ์" required class="border rounded-lg px-3 py-2 text-sm" />
-        <input id="name" type="text" placeholder="ชื่อ" required class="border rounded-lg px-3 py-2 text-sm" />
-        <input id="type" type="text" placeholder="ประเภท" required class="border rounded-lg px-3 py-2 text-sm" />
-        <input id="note" type="text" placeholder="หมายเหตุ" class="border rounded-lg px-3 py-2 text-sm" />
-        <div class="md:col-span-2 flex gap-2">
+        <div class="md:col-span-2 flex gap-2 pt-1">
           <button type="submit" id="saveBtn" class="flex-1 bg-[#5eb6c9] text-slate-900 font-semibold py-2 rounded-lg text-sm">
             บันทึกข้อมูล
           </button>
@@ -182,16 +92,16 @@
           </button>
         </div>
       </form>
+    </div>
 
-      <div id="statusMsg" class="hidden status-badge status-idle" role="status">
-        <span class="status-dot"></span>
-        <span id="statusText"></span>
-      </div>
+    <div id="statusMsg" class="hidden status-badge status-idle" role="status">
+      <span class="status-dot"></span>
+      <span id="statusText"></span>
     </div>
 
     <div class="panel rounded-xl shadow-lg p-4 space-y-3">
       <div class="flex gap-2">
-        <input id="search" type="text" placeholder="ค้นหารหัส / ชื่อ / ประเภท..." class="flex-1 min-w-0 border rounded-lg px-3 py-2 text-sm" />
+        <input id="search" type="text" placeholder="ค้นหารหัส / ชื่อ / หมายเหตุ..." class="flex-1 min-w-0 border rounded-lg px-3 py-2 text-sm" />
         <button id="refreshBtn" type="button" class="bg-[#3a455c] px-3 py-2 rounded-lg text-sm">รีเฟรช</button>
       </div>
       <div class="overflow-x-auto">
@@ -200,7 +110,7 @@
             <tr class="border-b border-[#3a455c] bg-[#1f2636] text-slate-400">
               <th class="p-2">รหัสอุปกรณ์</th>
               <th class="p-2">ชื่อ</th>
-              <th class="p-2">ประเภท</th>
+              <th class="p-2">รูปภาพ</th>
               <th class="p-2">หมายเหตุ</th>
               <th class="p-2 w-12 text-right"></th>
             </tr>
@@ -211,43 +121,53 @@
     </div>
   </div>
 
-  <div id="floatingRowMenu" class="hidden fixed z-50 w-28 rounded-lg border border-[#3a455c] bg-[#1f2636] shadow-xl py-1 text-left text-xs">
+  <div id="floatingRowMenu" class="hidden fixed z-50 w-36 rounded-lg border border-[#3a455c] bg-[#1f2636] shadow-xl py-1 text-left text-xs">
     <button type="button" id="floatingEditBtn" class="w-full px-3 py-1.5 hover:bg-[#2d374d]">แก้ไข</button>
     <button type="button" id="floatingDeleteBtn" class="w-full px-3 py-1.5 text-rose-300 hover:bg-[#2d374d]">ลบทิ้ง</button>
+  </div>
+
+  <div id="imageLightbox" class="hidden fixed inset-0 z-50 bg-black/80 p-4 flex items-center justify-center">
+    <div class="relative max-w-2xl w-full">
+      <button id="closeLightboxBtn" type="button" class="absolute -top-10 right-0 text-sm text-slate-200 hover:text-white">ปิด ✕</button>
+      <img id="lightboxImg" alt="รูปขนาดเต็ม" class="max-h-[82vh] w-full object-contain rounded-xl border border-[#3a455c] bg-[#0f1420]" />
+    </div>
   </div>
 
   <script>
     const API_URL = 'https://script.google.com/macros/s/AKfycbzpFsh4JkOIkTlNQW0aFoh1RcCXNXI1PY82FcXqp3CjIU9YmAnRb8UR1gKI61sXlWoD8Q/exec';
     let items = [];
-    let scanner = null;
-    let selectedFile = null;
-    let ocrBusy = false;
     let editingRow = null;
     let activeMenuRow = null;
-    let liveMode = false;
-    let facingMode = 'environment';
+    let deleteArmedRow = null;
+    let attachedImage = '';
+    let attachedImageName = '';
 
     const statusMsg = document.getElementById('statusMsg');
     const statusText = document.getElementById('statusText');
-    const camBadge = document.getElementById('camBadge');
     const tableBody = document.getElementById('tableBody');
     const totalCount = document.getElementById('totalCount');
     const searchInput = document.getElementById('search');
+    const openFormBtn = document.getElementById('openFormBtn');
+    const closeFormBtn = document.getElementById('closeFormBtn');
+    const formPanel = document.getElementById('formPanel');
+    const formTitle = document.getElementById('formTitle');
     const barcodeInput = document.getElementById('barcode');
     const nameInput = document.getElementById('name');
-    const cameraPanel = document.getElementById('cameraPanel');
-    const ocrFromImageBtn = document.getElementById('ocrFromImageBtn');
+    const noteInput = document.getElementById('note');
+    const imageInput = document.getElementById('imageInput');
+    const imageNameEl = document.getElementById('imageName');
+    const clearImageBtn = document.getElementById('clearImageBtn');
+    const imagePreviewWrap = document.getElementById('imagePreviewWrap');
+    const imagePreview = document.getElementById('imagePreview');
     const itemForm = document.getElementById('itemForm');
     const saveBtn = document.getElementById('saveBtn');
     const cancelEditBtn = document.getElementById('cancelEditBtn');
     const floatingRowMenu = document.getElementById('floatingRowMenu');
     const floatingEditBtn = document.getElementById('floatingEditBtn');
     const floatingDeleteBtn = document.getElementById('floatingDeleteBtn');
-    const focusHint = document.getElementById('focusHint');
-    const focusRing = document.getElementById('focusRing');
-    const zoomRow = document.getElementById('zoomRow');
-    const zoomInput = document.getElementById('zoom');
-    let ringTimer = null;
+    const imageLightbox = document.getElementById('imageLightbox');
+    const lightboxImg = document.getElementById('lightboxImg');
+    const closeLightboxBtn = document.getElementById('closeLightboxBtn');
 
     function setStatus(text, type = 'idle') {
       const msg = String(text || '').trim();
@@ -261,53 +181,132 @@
       statusMsg.classList.remove('hidden');
     }
 
-    function setCamStatus(text, type = 'idle') {
-      focusHint.textContent = text;
-      camBadge.className = `status-badge status-${type} backdrop-blur`;
-    }
-
-    function fillBarcodeOnly(code) {
-      barcodeInput.value = String(code || '').trim();
-      nameInput.focus();
-      setStatus('กรอกรหัสอุปกรณ์แล้ว: ' + barcodeInput.value, 'ok');
-    }
-
     function escapeHtml(str) {
       return String(str || '').replace(/[&<>"']/g, m => ({
         '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
       }[m]));
     }
 
-    function closeFloatingMenu() {
-      activeMenuRow = null;
-      floatingRowMenu.classList.add('hidden');
+    function setFormOpen(open) {
+      formPanel.classList.toggle('hidden', !open);
+      openFormBtn.setAttribute('aria-expanded', String(open));
+      openFormBtn.textContent = open ? '−' : '+';
     }
+
+    function setImageAttachment(dataUrl = '', fileName = '') {
+      attachedImage = dataUrl || '';
+      attachedImageName = fileName || '';
+      if (attachedImage) {
+        imagePreview.src = attachedImage;
+        imagePreviewWrap.classList.remove('hidden');
+        imageNameEl.textContent = attachedImageName || 'แนบรูปแล้ว';
+        clearImageBtn.classList.remove('hidden');
+      } else {
+        imageInput.value = '';
+        imagePreview.removeAttribute('src');
+        imagePreviewWrap.classList.add('hidden');
+        imageNameEl.textContent = 'ยังไม่ได้แนบรูป';
+        clearImageBtn.classList.add('hidden');
+      }
+    }
+
+    function compressImage(file, maxSize = 900, quality = 0.78) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error('อ่านไฟล์รูปไม่สำเร็จ'));
+        reader.onload = () => {
+          const img = new Image();
+          img.onerror = () => reject(new Error('โหลดรูปภาพไม่สำเร็จ'));
+          img.onload = () => {
+            let { width, height } = img;
+            if (width > maxSize || height > maxSize) {
+              if (width >= height) {
+                height = Math.round((height * maxSize) / width);
+                width = maxSize;
+              } else {
+                width = Math.round((width * maxSize) / height);
+                height = maxSize;
+              }
+            }
+            const canvas = document.createElement('canvas');
+            canvas.width = width;
+            canvas.height = height;
+            canvas.getContext('2d').drawImage(img, 0, 0, width, height);
+            resolve(canvas.toDataURL('image/jpeg', quality));
+          };
+          img.src = reader.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    imageInput.addEventListener('change', async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      try {
+        setStatus('กำลังเตรียมรูปภาพ...', 'busy');
+        const compressed = await compressImage(file);
+        setImageAttachment(compressed, file.name);
+        setStatus('', 'idle');
+      } catch (err) {
+        setStatus(err.message, 'err');
+      }
+    });
+
+    clearImageBtn.addEventListener('click', () => setImageAttachment('', ''));
+
+    openFormBtn.addEventListener('click', () => {
+      const isOpen = !formPanel.classList.contains('hidden');
+      if (isOpen && !editingRow) {
+        setFormOpen(false);
+        return;
+      }
+      resetEditMode();
+      setFormOpen(true);
+      barcodeInput.focus();
+    });
+
+    closeFormBtn.addEventListener('click', () => {
+      resetEditMode();
+      setFormOpen(false);
+    });
 
     function resetEditMode() {
       editingRow = null;
+      formTitle.textContent = 'เพิ่มรายการอุปกรณ์';
       saveBtn.textContent = 'บันทึกข้อมูล';
       cancelEditBtn.classList.add('hidden');
       itemForm.reset();
+      setImageAttachment('', '');
     }
 
     cancelEditBtn.addEventListener('click', () => {
       resetEditMode();
+      setFormOpen(false);
       setStatus('ยกเลิกการแก้ไขแล้ว', 'idle');
     });
+
+    function getRowImage(item) {
+      return item?.image || item?.photo || item?.imageUrl || '';
+    }
 
     function renderTable() {
       const q = (searchInput.value || '').trim().toLowerCase();
       const filtered = (Array.isArray(items) ? items : []).filter(i =>
-        [i?.barcode, i?.name, i?.type, i?.note].some(v => String(v || '').toLowerCase().includes(q))
+        [i?.barcode, i?.name, i?.note].some(v => String(v || '').toLowerCase().includes(q))
       );
       totalCount.textContent = `ทั้งหมด: ${filtered.length}`;
       tableBody.innerHTML = filtered.map((i, idx) => {
         const rowNum = i?.row || (idx + 2);
+        const imgSrc = getRowImage(i);
+        const imgCell = imgSrc
+          ? `<button type="button" class="row-img-btn block rounded overflow-hidden border border-[#3a455c]" data-src="${escapeHtml(imgSrc)}"><img src="${escapeHtml(imgSrc)}" alt="รูป" class="h-10 w-10 object-cover" /></button>`
+          : `<span class="text-xs text-slate-500">-</span>`;
         return `
           <tr class="border-b" data-row="${rowNum}">
             <td class="p-2">${escapeHtml(i?.barcode)}</td>
             <td class="p-2">${escapeHtml(i?.name)}</td>
-            <td class="p-2">${escapeHtml(i?.type)}</td>
+            <td class="p-2">${imgCell}</td>
             <td class="p-2">${escapeHtml(i?.note)}</td>
             <td class="p-2 text-right">
               <button type="button" class="row-menu-btn px-2 py-1 rounded hover:bg-[#3a455c]" aria-label="ตัวเลือก">⋮</button>
@@ -317,7 +316,29 @@
       }).join('');
     }
 
+    function syncDeleteButtonState() {
+      const armed = activeMenuRow !== null && deleteArmedRow === activeMenuRow;
+      floatingDeleteBtn.textContent = armed ? 'ยืนยันลบทิ้ง?' : 'ลบทิ้ง';
+      floatingDeleteBtn.className = armed
+        ? 'w-full px-3 py-1.5 font-semibold bg-rose-600/90 text-white hover:bg-rose-600'
+        : 'w-full px-3 py-1.5 text-rose-300 hover:bg-[#2d374d]';
+    }
+
+    function closeFloatingMenu() {
+      activeMenuRow = null;
+      deleteArmedRow = null;
+      floatingRowMenu.classList.add('hidden');
+      syncDeleteButtonState();
+    }
+
     document.addEventListener('click', (e) => {
+      const imgBtn = e.target.closest('.row-img-btn');
+      if (imgBtn) {
+        lightboxImg.src = imgBtn.dataset.src || '';
+        imageLightbox.classList.remove('hidden');
+        return;
+      }
+
       const menuBtn = e.target.closest('.row-menu-btn');
       if (menuBtn) {
         const rowNum = Number(menuBtn.closest('tr[data-row]')?.dataset?.row);
@@ -327,9 +348,12 @@
           return;
         }
         activeMenuRow = rowNum;
+        if (deleteArmedRow !== rowNum) deleteArmedRow = null;
+        syncDeleteButtonState();
+
         const rect = menuBtn.getBoundingClientRect();
         floatingRowMenu.classList.remove('hidden');
-        const menuW = floatingRowMenu.offsetWidth || 112;
+        const menuW = floatingRowMenu.offsetWidth || 144;
         const menuH = floatingRowMenu.offsetHeight || 72;
         const left = Math.max(8, Math.min(window.innerWidth - menuW - 8, rect.right - menuW));
         const openUp = (window.innerHeight - rect.bottom) < (menuH + 12);
@@ -338,7 +362,13 @@
         floatingRowMenu.style.top = top + 'px';
         return;
       }
+
       if (!e.target.closest('#floatingRowMenu')) closeFloatingMenu();
+    });
+
+    closeLightboxBtn.addEventListener('click', () => imageLightbox.classList.add('hidden'));
+    imageLightbox.addEventListener('click', (e) => {
+      if (e.target === imageLightbox) imageLightbox.classList.add('hidden');
     });
 
     window.addEventListener('scroll', closeFloatingMenu, true);
@@ -353,22 +383,33 @@
       editingRow = rowNum;
       barcodeInput.value = item.barcode || '';
       nameInput.value = item.name || '';
-      document.getElementById('type').value = item.type || '';
-      document.getElementById('note').value = item.note || '';
+      noteInput.value = item.note || '';
+      setImageAttachment(getRowImage(item), item.imageName || (getRowImage(item) ? 'รูปที่แนบไว้' : ''));
+      formTitle.textContent = `แก้ไขรายการ (แถวที่ ${rowNum})`;
       saveBtn.textContent = 'อัปเดตข้อมูล';
       cancelEditBtn.classList.remove('hidden');
+      setFormOpen(true);
       barcodeInput.focus();
       setStatus(`กำลังแก้ไขแถวที่ ${rowNum}`, 'busy');
     });
 
     floatingDeleteBtn.addEventListener('click', async () => {
       const rowNum = activeMenuRow;
-      closeFloatingMenu();
-      if (!rowNum || !confirm('ยืนยันลบทิ้งรายการนี้?')) return;
+      if (!rowNum) return;
 
+      if (deleteArmedRow !== rowNum) {
+        deleteArmedRow = rowNum;
+        syncDeleteButtonState();
+        return;
+      }
+
+      closeFloatingMenu();
       items = items.filter((x, idx) => (x?.row || (idx + 2)) !== rowNum);
       renderTable();
-      if (editingRow === rowNum) resetEditMode();
+      if (editingRow === rowNum) {
+        resetEditMode();
+        setFormOpen(false);
+      }
       setStatus('กำลังลบ...', 'busy');
 
       try {
@@ -419,8 +460,9 @@
         row: targetRow || undefined,
         barcode: barcodeInput.value.trim(),
         name: nameInput.value.trim(),
-        type: document.getElementById('type').value.trim(),
-        note: document.getElementById('note').value.trim()
+        note: noteInput.value.trim(),
+        image: attachedImage,
+        imageName: attachedImageName
       };
 
       if (isEdit) {
@@ -432,7 +474,7 @@
       }
       renderTable();
       resetEditMode();
-      document.getElementById('ocrBox').classList.add('hidden');
+      setFormOpen(false);
       setStatus(isEdit ? 'กำลังอัปเดต...' : 'กำลังบันทึก...', 'busy');
       saveBtn.disabled = false;
 
@@ -448,284 +490,6 @@
         setStatus('บันทึกไม่สำเร็จ: ' + err.message, 'err');
       }
     });
-
-    function ensureScanner() {
-      if (!scanner && typeof Html5Qrcode !== 'undefined') scanner = new Html5Qrcode('reader');
-      return scanner;
-    }
-
-    async function startLiveCamera() {
-      liveMode = true;
-      ocrFromImageBtn.classList.add('hidden');
-      cameraPanel.classList.remove('hidden');
-      document.getElementById('scanBtn').classList.add('hidden');
-      setCamStatus('กำลังเปิดกล้อง...', 'busy');
-      const inst = ensureScanner();
-      if (!inst) {
-        setStatus('ไม่พบไลบรารีสแกน แต่ยังกด "เลือกรูป" ด้านล่างได้', 'err');
-        return;
-      }
-      const config = {
-        fps: 20,
-        qrbox: (viewfinderWidth, viewfinderHeight) => ({
-          width: Math.min(360, Math.max(220, Math.round(viewfinderWidth * 0.85))),
-          height: Math.min(170, Math.max(110, Math.round(viewfinderHeight * 0.45)))
-        }),
-        formatsToSupport: [
-          Html5QrcodeSupportedFormats.QR_CODE,
-          Html5QrcodeSupportedFormats.CODE_128,
-          Html5QrcodeSupportedFormats.CODE_39,
-          Html5QrcodeSupportedFormats.DATA_MATRIX,
-          Html5QrcodeSupportedFormats.EAN_13,
-          Html5QrcodeSupportedFormats.EAN_8,
-          Html5QrcodeSupportedFormats.UPC_A,
-          Html5QrcodeSupportedFormats.UPC_E
-        ],
-        videoConstraints: {
-          facingMode,
-          width: { ideal: 1920 },
-          height: { ideal: 1080 },
-          focusMode: { ideal: 'continuous' }
-        }
-      };
-      try {
-        await inst.start({ facingMode }, config, (decodedText) => showFound(decodedText));
-        setupFocus();
-        liveTextLoop();
-      } catch (_) {
-        setCamStatus('เปิดกล้องไม่ได้', 'err');
-        setStatus('เปิดกล้องสดไม่ได้ แต่ยังกด "เลือกรูป" ด้านล่างได้', 'err');
-      }
-    }
-
-    async function applyCamera(setting) {
-      try { await scanner.applyVideoConstraints({ advanced: [setting] }); return true; } catch (_) { return false; }
-    }
-
-    function cameraCaps() {
-      try { return scanner.getRunningTrackCapabilities(); } catch (_) { return {}; }
-    }
-
-    function setupFocus() {
-      const caps = cameraCaps();
-      const modes = caps.focusMode || [];
-      const settings = (() => { try { return scanner.getRunningTrackSettings(); } catch (_) { return {}; } })();
-      if (modes.includes('continuous')) applyCamera({ focusMode: 'continuous' });
-      setCamStatus(
-        modes.includes('single-shot') || modes.includes('continuous')
-          ? 'แตะที่ภาพเพื่อโฟกัส'
-          : 'ขยับกล้องเข้า-ออกช้าๆ',
-        'idle'
-      );
-      if (caps.zoom) {
-        Object.assign(zoomInput, { min: caps.zoom.min, max: caps.zoom.max, step: caps.zoom.step || 0.1 });
-        zoomInput.value = settings.zoom ?? caps.zoom.min;
-        zoomRow.classList.replace('hidden', 'flex');
-      }
-    }
-
-    zoomInput.addEventListener('input', () => applyCamera({ zoom: Number(zoomInput.value) }));
-
-    document.getElementById('switchCamBtn').addEventListener('click', async (e) => {
-      e.stopPropagation();
-      facingMode = facingMode === 'environment' ? 'user' : 'environment';
-      if (scanner && scanner.isScanning) {
-        try { await scanner.stop(); } catch (_) {}
-      }
-      startLiveCamera();
-    });
-
-    document.getElementById('reader').addEventListener('click', async (e) => {
-      if (!scanner || !scanner.isScanning) return;
-      const rect = e.currentTarget.getBoundingClientRect();
-      clearTimeout(ringTimer);
-      focusRing.style.left = e.clientX + 'px';
-      focusRing.style.top = e.clientY + 'px';
-      focusRing.classList.remove('hidden');
-      ringTimer = setTimeout(() => focusRing.classList.add('hidden'), 700);
-
-      const x = Math.min(1, Math.max(0, (e.clientX - rect.left) / (rect.width || 1)));
-      const y = Math.min(1, Math.max(0, (e.clientY - rect.top) / (rect.height || 1)));
-      const modes = cameraCaps().focusMode || [];
-      await applyCamera({ pointsOfInterest: [{ x, y }] });
-      if (modes.includes('single-shot')) await applyCamera({ focusMode: 'single-shot' });
-      else if (modes.includes('continuous')) await applyCamera({ focusMode: 'continuous' });
-    });
-
-    function grabFrame() {
-      const video = document.querySelector('#reader video');
-      if (!video || !video.videoWidth || !video.clientWidth) return null;
-      const scale = video.videoWidth / video.clientWidth;
-      const w = Math.min(340 * scale, video.videoWidth);
-      const h = Math.min(170 * scale, video.videoHeight);
-      const canvas = document.createElement('canvas');
-      canvas.width = Math.round(w * 2);
-      canvas.height = Math.round(h * 2);
-      const ctx = canvas.getContext('2d');
-      ctx.drawImage(video, (video.videoWidth - w) / 2, (video.videoHeight - h) / 2, w, h, 0, 0, canvas.width, canvas.height);
-      return canvas;
-    }
-
-    const textOverlay = document.getElementById('textOverlay');
-    let workerPromise = null;
-    let loopId = 0;
-    const foundCode = document.getElementById('foundCode');
-
-    function showFound(code) {
-      foundCode.textContent = 'จับได้: ' + code + ' (แตะเพื่อกรอก)';
-      foundCode.dataset.code = code;
-      foundCode.classList.remove('hidden');
-      setCamStatus('พบรหัสแล้ว', 'ok');
-    }
-
-    foundCode.addEventListener('click', () => {
-      fillBarcodeOnly(foundCode.dataset.code);
-      stopCamera();
-    });
-
-    function stopLiveText() {
-      foundCode.classList.add('hidden');
-      clearTimeout(ringTimer);
-      focusRing.classList.add('hidden');
-      loopId++;
-      textOverlay.innerHTML = '';
-    }
-
-    function drawBoxes(found) {
-      const video = document.querySelector('#reader video');
-      if (!video || !video.clientWidth) return;
-      const scale = video.videoWidth / video.clientWidth;
-      const left = (video.videoWidth - Math.min(340 * scale, video.videoWidth)) / 2;
-      const top = (video.videoHeight - Math.min(170 * scale, video.videoHeight)) / 2;
-      Object.assign(textOverlay.style, {
-        left: video.offsetLeft + 'px', top: video.offsetTop + 'px',
-        width: video.clientWidth + 'px', height: video.clientHeight + 'px'
-      });
-      textOverlay.innerHTML = '';
-      found.forEach(({ code, bbox }) => {
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.textContent = code;
-        btn.className = 'absolute pointer-events-auto whitespace-nowrap rounded border-2 border-[#5eb6c9] bg-slate-900/90 px-1.5 text-xs text-white';
-        btn.style.left = Math.max(0, (left + bbox.x0 / 2) / scale) + 'px';
-        btn.style.top = Math.max(0, (top + bbox.y0 / 2) / scale) + 'px';
-        btn.onclick = () => { fillBarcodeOnly(code); stopCamera(); };
-        textOverlay.appendChild(btn);
-      });
-    }
-
-    async function liveTextLoop() {
-      if (typeof Tesseract === 'undefined') return;
-      const id = ++loopId;
-      try {
-        setCamStatus('กำลังเตรียมตัวอ่านข้อความ...', 'busy');
-        workerPromise = workerPromise || Tesseract.createWorker('eng');
-        const worker = await workerPromise;
-        if (id !== loopId || !liveMode) return;
-        setCamStatus('แตะที่ภาพเพื่อโฟกัส', 'idle');
-        while (id === loopId && liveMode) {
-          const frame = grabFrame();
-          if (frame) {
-            const { data } = await worker.recognize(frame);
-            if (id !== loopId || !liveMode) return;
-            const found = (data.lines || []).flatMap(line => {
-              const siemens = (line.text || '').match(/6[A-Z]{2}7[\s\-]*[0-9A-Z]{3}[\s\-]*[0-9A-Z]{5}[\s\-]*[0-9A-Z]{4}/i);
-              if (siemens) return [{ code: siemens[0].trim(), bbox: line.bbox }];
-              return (line.words || [])
-                .filter(word => word.confidence > 35)
-                .map(word => ({ code: ((word.text || '').match(/[A-Z0-9][A-Z0-9\-]{4,}/) || [])[0], bbox: word.bbox }))
-                .filter(item => item.code);
-            });
-            drawBoxes(found.slice(0, 8));
-          }
-          await new Promise(resolve => setTimeout(resolve, 650));
-        }
-      } catch (err) {
-        workerPromise = null;
-        setCamStatus('OCR สดขัดข้อง', 'err');
-        setStatus('อ่านข้อความสดไม่ได้: ' + err.message, 'err');
-      }
-    }
-
-    async function stopCamera() {
-      liveMode = false;
-      stopLiveText();
-      zoomRow.classList.replace('flex', 'hidden');
-      setCamStatus('แตะที่ภาพเพื่อโฟกัส', 'idle');
-      if (scanner) { try { if (scanner.isScanning) await scanner.stop(); } catch (_) {} }
-      cameraPanel.classList.add('hidden');
-      ocrFromImageBtn.classList.add('hidden');
-      document.getElementById('scanBtn').classList.remove('hidden');
-    }
-
-    document.getElementById('scanBtn').addEventListener('click', startLiveCamera);
-    document.getElementById('stopBtn').addEventListener('click', stopCamera);
-    document.getElementById('pickImageBtn').addEventListener('click', () => document.getElementById('imagePickerInput').click());
-
-    document.getElementById('imagePickerInput').addEventListener('change', async (e) => {
-      const file = e.target.files[0];
-      e.target.value = '';
-      if (!file) return;
-      selectedFile = file;
-      liveMode = false;
-      stopLiveText();
-      zoomRow.classList.replace('flex', 'hidden');
-      setCamStatus('โหมดรูปภาพ', 'idle');
-      cameraPanel.classList.remove('hidden');
-      document.getElementById('scanBtn').classList.add('hidden');
-      ocrFromImageBtn.classList.remove('hidden');
-      if (scanner && scanner.isScanning) { try { await scanner.stop(); } catch (_) {} }
-      const inst = ensureScanner();
-      if (!inst) return;
-      try { showFound(await inst.scanFile(file, true)); }
-      catch (_) { setStatus('ไม่พบบาร์โค้ดในรูปนี้ กด "OCR หาตัวอักษร" ด้านล่างเพื่อดึงรหัส', 'busy'); }
-    });
-
-    ocrFromImageBtn.addEventListener('click', () => { if (selectedFile && !ocrBusy) runOcr(selectedFile); });
-
-    async function runOcr(source) {
-      if (typeof Tesseract === 'undefined') return;
-      ocrBusy = true;
-      const ocrBox = document.getElementById('ocrBox');
-      const ocrStatus = document.getElementById('ocrStatus');
-      const ocrChips = document.getElementById('ocrChips');
-      const ocrRawText = document.getElementById('ocrRawText');
-      ocrBox.classList.remove('hidden');
-      ocrChips.innerHTML = '';
-      ocrRawText.textContent = '';
-      ocrStatus.textContent = 'กำลังหาตัวอักษรจากรูป...';
-      setStatus('กำลังอ่าน OCR...', 'busy');
-      try {
-        const { data: { text } } = await Tesseract.recognize(source, 'eng', {
-          logger: m => { if (m.status === 'recognizing text') ocrStatus.textContent = `กำลังหาตัวอักษร... ${Math.round(m.progress * 100)}%`; }
-        });
-        const cleaned = (text || '').trim();
-        ocrRawText.textContent = cleaned || '(ไม่พบข้อความ)';
-        const siemensMatches = cleaned.match(/6[A-Z]{2}7[\s\-]*[0-9A-Z]{3}[\s\-]*[0-9A-Z]{5}[\s\-]*[0-9A-Z]{4}/gi) || [];
-        const codeMatches = cleaned.match(/[A-Z0-9][A-Z0-9\-]{5,}/g) || [];
-        const candidates = [...new Set([...siemensMatches, ...codeMatches].map(s => s.trim()))].slice(0, 8);
-        if (candidates.length > 0) {
-          ocrStatus.textContent = 'เจอตัวอักษรแล้ว แตะเลือกรหัสที่ตรงกับป้าย:';
-          setStatus('พบรหัสจาก OCR แล้ว', 'ok');
-          candidates.forEach(code => {
-            const btn = document.createElement('button');
-            btn.type = 'button';
-            btn.textContent = code;
-            btn.className = 'border px-2.5 py-1 rounded-full text-xs';
-            btn.onclick = () => fillBarcodeOnly(code);
-            ocrChips.appendChild(btn);
-          });
-        } else {
-          ocrStatus.textContent = 'หาตัวอักษรได้ไม่ชัด ลองดูข้อความเต็มด้านล่างหรือพิมพ์รหัสเองครับ';
-          setStatus('OCR อ่านไม่ชัด', 'err');
-        }
-      } catch (err) {
-        ocrStatus.textContent = 'OCR ไม่สำเร็จ: ' + err.message;
-        setStatus('OCR ไม่สำเร็จ: ' + err.message, 'err');
-      } finally {
-        ocrBusy = false;
-      }
-    }
 
     document.getElementById('refreshBtn').addEventListener('click', loadData);
     searchInput.addEventListener('input', renderTable);
