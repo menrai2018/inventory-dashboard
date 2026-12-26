@@ -35,35 +35,23 @@
     #saveBtn:hover { animation:flow 1.6s linear infinite; }
     thead tr th { background:#142133; color:#93c5fd; font-weight:600; }
     #tableBody tr { border-color:var(--line); animation:rise .35s ease both; transition:background-color .2s, box-shadow .2s; }
-    #tableBody tr:nth-child(2) { animation-delay:.04s; }
-    #tableBody tr:nth-child(3) { animation-delay:.08s; }
-    #tableBody tr:nth-child(4) { animation-delay:.12s; }
-    #tableBody tr:nth-child(n+5) { animation-delay:.16s; }
     #tableBody tr:hover { background:#22334a; box-shadow:inset 3px 0 0 var(--accent); }
     #tableBody td:first-child { color:#7dd3fc; }
     #tableBody:empty::after { content:'ยังไม่มีรายการที่จะแสดง'; display:table-cell; padding:1.25rem .5rem; color:var(--muted); }
-    .row-img-btn img { transition:transform .25s; }
-    .row-img-btn:hover img { transform:scale(1.15); }
-    .max-w-4xl > * { animation:rise .5s ease both; }
-    .max-w-4xl > :nth-child(3) { animation-delay:.12s; }
+    .row-img-btn { cursor:zoom-in; }
     #floatingRowMenu:not(.hidden) { animation:pop .18s ease both; }
-
     #imageLightbox { z-index:60; }
-    #imageLightbox:not(.hidden) > div { animation:pop .18s ease both; }
     #lightboxImg { cursor:zoom-in; touch-action:none; user-select:none; transition:transform .2s ease; }
     #lightboxImg.zoomed { cursor:grab; }
     #lightboxImg.dragging { transition:none; cursor:grabbing; }
-    #imagePreviewWrap img { cursor:zoom-in; }
-    .row-img-btn { cursor:zoom-in; }
     .modal-backdrop { position:fixed; inset:0; z-index:50; display:flex; align-items:center; justify-content:center; padding:1rem;
       background:rgba(9,13,22,.72); backdrop-filter:blur(4px); opacity:0; visibility:hidden; transition:opacity .2s ease, visibility .2s ease; }
     .modal-backdrop.is-open { opacity:1; visibility:visible; }
     .modal-card { width:100%; max-width:42rem; max-height:calc(100vh - 2rem); overflow-y:auto; opacity:0;
       transform:translateY(-18px) scale(.98); transition:opacity .22s ease, transform .22s cubic-bezier(.16,1,.3,1); }
     .modal-backdrop.is-open .modal-card { opacity:1; transform:translateY(0) scale(1); }
-
     .status-badge { display:inline-flex; align-items:center; gap:.45rem; padding:.3rem .7rem; border-radius:9999px; font-size:.78rem; font-weight:600;
-      border:1px solid rgba(255,255,255,.16); background:rgba(15,20,32,.88); color:#f1f5f9; box-shadow:0 6px 18px rgba(0,0,0,.35); }
+      border:1px solid rgba(255,255,255,.16); background:rgba(15,20,32,.88); color:#f1f5f9; }
     .status-badge.hidden { display:none; }
     .status-dot { width:.45rem; height:.45rem; border-radius:9999px; flex-shrink:0; }
     .status-idle .status-dot { background:#34d399; }
@@ -73,14 +61,12 @@
     .status-ok .status-dot { background:#34d399; }
     .status-err { border-color:rgba(251,113,133,.75); background:rgba(136,19,55,.9); color:#ffe4e6; }
     .status-err .status-dot { background:#fb7185; }
-
     @keyframes pulseDot { 0%,100% { opacity:.35; } 50% { opacity:1; } }
     @keyframes rise { from { opacity:0; transform:translateY(12px); } }
     @keyframes pop { from { opacity:0; transform:scale(.94); } }
     @keyframes flow { to { background-position:-200% 0; } }
     @keyframes gridMove { to { background-position:0 0, 0 32px, 32px 0; } }
     @keyframes ring { 0% { box-shadow:0 0 0 0 rgba(56,189,248,.55); } 70%,100% { box-shadow:0 0 0 10px rgba(56,189,248,0); } }
-    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation:none !important; transition:none !important; } }
   </style>
 </head>
 <body class="min-h-screen p-4">
@@ -211,26 +197,26 @@
     <button type="button" id="floatingDeleteBtn" class="w-full rounded px-3 py-1.5 text-left text-rose-300 hover:bg-[#22334a]">ลบทิ้ง</button>
   </div>
 
-  <div id="imageLightbox" class="hidden fixed inset-0 z-50 bg-black/80 p-4 flex items-center justify-center">
-    <div class="relative max-w-2xl w-full">
-      <button id="closeLightboxBtn" type="button" class="absolute -top-10 right-0 text-sm text-slate-200 hover:text-white">ปิด ✕</button>
-      <div id="zoomBox" class="overflow-hidden rounded-xl">
-        <img id="lightboxImg" alt="รูปขนาดเต็ม" class="max-h-[78vh] w-full object-contain rounded-xl border border-[#2f4258] bg-[#0f1420]" />
-      </div>
-      <p class="mt-2 text-center text-xs text-slate-400">กดที่รูปเพื่อซูม • ลากเพื่อเลื่อน • เลื่อนล้อเมาส์หรือใช้สองนิ้วเพื่อปรับขนาด</p>
+  <div id="imageLightbox" class="hidden fixed inset-0 z-50 bg-black/85 p-4 flex flex-col items-center justify-center gap-2">
+    <div class="w-full max-w-[95vw] flex items-center justify-between text-xs text-slate-300">
+      <span id="lightboxMeta"></span>
+      <button id="closeLightboxBtn" type="button" class="text-sm text-slate-200 hover:text-white">ปิด ✕</button>
     </div>
+    <div id="zoomBox" class="overflow-hidden max-h-[82vh] max-w-[95vw] rounded-xl flex items-center justify-center border border-[#2f4258] bg-[#0f1420]">
+      <img id="lightboxImg" referrerpolicy="no-referrer" alt="รูปขนาดเต็ม" class="max-h-[82vh] max-w-[95vw] w-auto h-auto object-contain" />
+    </div>
+    <p class="text-center text-xs text-slate-400">กดที่รูปเพื่อซูม • ลากเพื่อเลื่อน • เลื่อนล้อเมาส์หรือใช้สองนิ้วเพื่อปรับขนาด</p>
   </div>
 
   <script>
-    const API_URL = 'https://script.google.com/macros/s/AKfycbzpFsh4JkOIkTlNQW0aFoh1RcCXNXI1PY82FcXqp3CjIU9YmAnRb8UR1gKI61sXlWoD8Q/exec';
     const TYPE_STORAGE_KEY = 'dashboard_device_types_v1';
+    const MAX_IMAGES = 3;
 
     let items = [];
     let editingRow = null;
     let activeMenuRow = null;
     let deleteReasonOpenRow = null;
-    const MAX_IMAGES = 3;
-    let attached = []; // [{ data, name }]
+    let attached = [];
 
     const $ = id => document.getElementById(id);
     const statusMsg = $('statusMsg'), statusText = $('statusText');
@@ -246,140 +232,77 @@
     const saveBtn = $('saveBtn'), cancelEditBtn = $('cancelEditBtn');
     const floatingRowMenu = $('floatingRowMenu'), floatingEditBtn = $('floatingEditBtn'), floatingDeleteBtn = $('floatingDeleteBtn');
     const deleteReasonBox = $('deleteReasonBox'), deleteReasonInput = $('deleteReasonInput'), deleteReasonError = $('deleteReasonError');
-    const imageLightbox = $('imageLightbox'), lightboxImg = $('lightboxImg'), closeLightboxBtn = $('closeLightboxBtn');
+    const imageLightbox = $('imageLightbox'), lightboxImg = $('lightboxImg'), closeLightboxBtn = $('closeLightboxBtn'), lightboxMeta = $('lightboxMeta');
 
     function loadCustomTypes() {
       try {
         const saved = JSON.parse(localStorage.getItem(TYPE_STORAGE_KEY) || '[]');
         return Array.isArray(saved) ? saved.map(s => String(s).trim()).filter(Boolean) : [];
-      } catch {
-        return [];
-      }
+      } catch { return []; }
     }
-
-    function saveCustomTypes(list) {
-      try {
-        localStorage.setItem(TYPE_STORAGE_KEY, JSON.stringify(list));
-      } catch {}
-    }
-
+    function saveCustomTypes(list) { try { localStorage.setItem(TYPE_STORAGE_KEY, JSON.stringify(list)); } catch {} }
     function getAllTypes() {
       const sheetTypes = (Array.isArray(items) ? items : []).map(i => String(i?.type || '').trim()).filter(Boolean);
-      const customTypes = loadCustomTypes();
-      return [...new Set([...customTypes, ...sheetTypes])];
+      return [...new Set([...loadCustomTypes(), ...sheetTypes])];
     }
-
     function renderCustomTypeChips() {
       const customTypes = loadCustomTypes();
-      if (!customTypes.length) {
-        customTypeChips.innerHTML = '';
-        return;
-      }
       customTypeChips.innerHTML = customTypes.map(t => `
         <span class="inline-flex items-center gap-1 rounded-full bg-[#121d2b] border border-[#2f4258] px-2.5 py-0.5 text-xs text-slate-300">
           <span>${escapeHtml(t)}</span>
-          <button type="button" data-remove-type="${escapeHtml(t)}" aria-label="ลบชนิด ${escapeHtml(t)}" class="text-rose-300 hover:text-rose-200 leading-none">✕</button>
-        </span>
-      `).join('');
+          <button type="button" data-remove-type="${escapeHtml(t)}" class="text-rose-300 hover:text-rose-200 leading-none">✕</button>
+        </span>`).join('');
     }
-
     function syncTypeOptions(selectedType) {
       const allTypes = getAllTypes();
       const currentFilter = typeFilter.value;
-      typeFilter.innerHTML = `<option value="">ทุกชนิด</option>` + allTypes.map(t =>
-        `<option value="${escapeHtml(t)}">${escapeHtml(t)}</option>`
-      ).join('');
-      if (currentFilter && allTypes.includes(currentFilter)) typeFilter.value = currentFilter;
-      else typeFilter.value = '';
-
+      typeFilter.innerHTML = `<option value="">ทุกชนิด</option>` + allTypes.map(t => `<option value="${escapeHtml(t)}">${escapeHtml(t)}</option>`).join('');
+      typeFilter.value = currentFilter && allTypes.includes(currentFilter) ? currentFilter : '';
       const targetSelect = selectedType !== undefined ? selectedType : (typeSelect.value || '');
-      typeSelect.innerHTML = `<option value="">ไม่ระบุชนิด</option>` + allTypes.map(t =>
-        `<option value="${escapeHtml(t)}">${escapeHtml(t)}</option>`
-      ).join('');
+      typeSelect.innerHTML = `<option value="">ไม่ระบุชนิด</option>` + allTypes.map(t => `<option value="${escapeHtml(t)}">${escapeHtml(t)}</option>`).join('');
       typeSelect.value = targetSelect && [...typeSelect.options].some(o => o.value === targetSelect) ? targetSelect : '';
       renderCustomTypeChips();
     }
-
     function addNewType(rawName) {
       const name = String(rawName || '').trim();
       if (!name) return;
       const customTypes = loadCustomTypes();
-      if (!customTypes.includes(name)) {
-        customTypes.push(name);
-        saveCustomTypes(customTypes);
-      }
-      syncTypeOptions(name);
-      typeSelect.value = name;
-      newTypeInput.value = '';
-      addTypeRow.classList.add('hidden');
+      if (!customTypes.includes(name)) { customTypes.push(name); saveCustomTypes(customTypes); }
+      syncTypeOptions(name); typeSelect.value = name; newTypeInput.value = ''; addTypeRow.classList.add('hidden');
       setModalStatus(`เพิ่มชนิด "${name}" แล้ว`, 'ok');
     }
-
     function removeCustomType(rawName) {
       const name = String(rawName || '').trim();
       if (!name) return;
-      const next = loadCustomTypes().filter(t => t !== name);
-      saveCustomTypes(next);
-      const nextSelect = typeSelect.value === name ? '' : typeSelect.value;
+      saveCustomTypes(loadCustomTypes().filter(t => t !== name));
       if (typeFilter.value === name) typeFilter.value = '';
-      syncTypeOptions(nextSelect);
+      syncTypeOptions(typeSelect.value === name ? '' : typeSelect.value);
       renderTable();
-      setModalStatus(`ลบชนิด "${name}" ออกแล้ว`, 'idle');
     }
-
-    customTypeChips.addEventListener('click', (e) => {
-      const btn = e.target.closest('[data-remove-type]');
-      if (btn) removeCustomType(btn.dataset.removeType);
-    });
-
-    toggleAddTypeBtn.addEventListener('click', () => {
-      addTypeRow.classList.toggle('hidden');
-      if (!addTypeRow.classList.contains('hidden')) setTimeout(() => newTypeInput.focus(), 20);
-    });
+    customTypeChips.addEventListener('click', (e) => { const b = e.target.closest('[data-remove-type]'); if (b) removeCustomType(b.dataset.removeType); });
+    toggleAddTypeBtn.addEventListener('click', () => { addTypeRow.classList.toggle('hidden'); if (!addTypeRow.classList.contains('hidden')) setTimeout(() => newTypeInput.focus(), 20); });
     saveTypeBtn.addEventListener('click', () => addNewType(newTypeInput.value));
-    newTypeInput.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') {
-        e.preventDefault();
-        addNewType(newTypeInput.value);
-      }
-    });
+    newTypeInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); addNewType(newTypeInput.value); } });
 
     function setStatus(text, type = 'idle') {
       const msg = String(text || '').trim();
-      if (!msg) {
-        statusMsg.classList.add('hidden');
-        statusText.textContent = '';
-        return;
-      }
-      statusText.textContent = msg;
-      statusMsg.className = `status-badge status-${type}`;
+      if (!msg) { statusMsg.classList.add('hidden'); statusText.textContent = ''; return; }
+      statusText.textContent = msg; statusMsg.className = `status-badge status-${type}`;
     }
-
     function setModalStatus(text, type = 'idle') {
       const msg = String(text || '').trim();
-      if (!msg) {
-        modalStatusMsg.classList.add('hidden');
-        modalStatusText.textContent = '';
-        return;
-      }
-      modalStatusText.textContent = msg;
-      modalStatusMsg.className = `md:col-span-2 status-badge status-${type} w-fit`;
+      if (!msg) { modalStatusMsg.classList.add('hidden'); modalStatusText.textContent = ''; return; }
+      modalStatusText.textContent = msg; modalStatusMsg.className = `md:col-span-2 status-badge status-${type} w-fit`;
     }
-
     function escapeHtml(str) {
-      return String(str || '').replace(/[&<>"']/g, m => ({
-        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
-      }[m]));
+      return String(str || '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
     }
-
     function setFormOpen(open) {
       formModal.classList.toggle('is-open', open);
       openFormBtn.setAttribute('aria-expanded', String(open));
       document.body.classList.toggle('overflow-hidden', open);
-      if (open) setTimeout(() => barcodeInput.focus(), 60);
-      else setModalStatus('');
+      if (open) setTimeout(() => barcodeInput.focus(), 60); else setModalStatus('');
     }
-
     function setAttachments(list = []) {
       attached = list.slice(0, MAX_IMAGES);
       imageInput.value = '';
@@ -389,172 +312,65 @@
       imagePreviewWrap.innerHTML = attached.map((img, n) => `
         <div class="relative">
           <button type="button" class="row-img-btn block" data-src="${escapeHtml(img.data)}">
-            <img src="${escapeHtml(img.data)}" alt="รูปที่ ${n + 1}" class="h-28 w-28 rounded-lg object-cover border border-[#2f4258]" />
+            <img src="${escapeHtml(img.data)}" referrerpolicy="no-referrer" alt="รูปที่ ${n + 1}" class="h-28 w-28 rounded-lg object-contain border border-[#2f4258] bg-[#0f1420]" />
           </button>
-          <button type="button" data-remove="${n}" aria-label="ลบรูปที่ ${n + 1}" class="absolute -top-2 -right-2 h-6 w-6 rounded-full bg-rose-600 text-white text-xs">✕</button>
+          <button type="button" data-remove="${n}" class="absolute -top-2 -right-2 h-6 w-6 rounded-full bg-rose-600 text-white text-xs">✕</button>
         </div>`).join('');
     }
+    imagePreviewWrap.addEventListener('click', (e) => { const b = e.target.closest('[data-remove]'); if (b) setAttachments(attached.filter((_, n) => n !== Number(b.dataset.remove))); });
 
-    imagePreviewWrap.addEventListener('click', (e) => {
-      const btn = e.target.closest('[data-remove]');
-      if (btn) setAttachments(attached.filter((_, n) => n !== Number(btn.dataset.remove)));
-    });
-
-    function compressImage(file, maxSize = 900, quality = 0.78) {
+    function readOriginalFile(file) {
       return new Promise((resolve, reject) => {
         const reader = new FileReader();
         reader.onerror = () => reject(new Error('อ่านไฟล์รูปไม่สำเร็จ'));
-        reader.onload = () => {
-          const img = new Image();
-          img.onerror = () => reject(new Error('โหลดรูปภาพไม่สำเร็จ'));
-          img.onload = () => {
-            let { width, height } = img;
-            if (width > maxSize || height > maxSize) {
-              if (width >= height) {
-                height = Math.round((height * maxSize) / width);
-                width = maxSize;
-              } else {
-                width = Math.round((width * maxSize) / height);
-                height = maxSize;
-              }
-            }
-            const canvas = document.createElement('canvas');
-            canvas.width = width;
-            canvas.height = height;
-            canvas.getContext('2d').drawImage(img, 0, 0, width, height);
-            let out = canvas.toDataURL('image/jpeg', quality);
-            while (out.length > 49000 && canvas.width > 80) {
-              canvas.width = Math.round(canvas.width * 0.85);
-              canvas.height = Math.round(canvas.height * 0.85);
-              canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
-              out = canvas.toDataURL('image/jpeg', 0.7);
-            }
-            resolve(out);
-          };
-          img.src = reader.result;
-        };
+        reader.onload = () => resolve(reader.result);
         reader.readAsDataURL(file);
       });
     }
-
     async function addFiles(files) {
       if (!files.length) return;
       const room = MAX_IMAGES - attached.length;
       try {
-        saveBtn.disabled = true;
-        setModalStatus('กำลังเตรียมรูปภาพ...', 'busy');
+        saveBtn.disabled = true; setModalStatus('กำลังเตรียมรูปภาพ...', 'busy');
         const added = [];
-        for (const file of files.slice(0, room)) {
-          added.push({ data: await compressImage(file), name: file.name });
-        }
+        for (const file of files.slice(0, room)) added.push({ data: await readOriginalFile(file), name: file.name });
         setAttachments([...attached, ...added]);
-        if (files.length > room) setModalStatus('แนบได้สูงสุด 3 รูป รูปที่เกินไม่ถูกเพิ่ม', 'err');
-        else setModalStatus('');
-      } catch (err) {
-        setModalStatus(err.message, 'err');
-      } finally {
-        saveBtn.disabled = false;
-      }
+        setModalStatus(files.length > room ? 'แนบได้สูงสุด 3 รูป' : '', files.length > room ? 'err' : 'idle');
+      } catch (err) { setModalStatus(err.message, 'err'); } finally { saveBtn.disabled = false; }
     }
 
     const cameraInput = $('cameraInput'), cameraModal = $('cameraModal'), cameraVideo = $('cameraVideo');
-    let cameraStream = null;
-    let cameraRequest = 0;
-
-    [imageInput, cameraInput].forEach(input => input.addEventListener('change', async () => {
-      const files = [...input.files];
-      input.value = '';
-      await addFiles(files);
-    }));
-
-    function closeCamera() {
-      cameraRequest++;
-      cameraStream?.getTracks().forEach(track => track.stop());
-      cameraStream = null;
-      cameraVideo.srcObject = null;
-      cameraModal.classList.add('hidden');
-    }
-
+    let cameraStream = null, cameraRequest = 0;
+    [imageInput, cameraInput].forEach(input => input.addEventListener('change', async () => { const f = [...input.files]; input.value = ''; await addFiles(f); }));
+    function closeCamera() { cameraRequest++; cameraStream?.getTracks().forEach(t => t.stop()); cameraStream = null; cameraVideo.srcObject = null; cameraModal.classList.add('hidden'); }
     $('cameraBtn').addEventListener('click', async () => {
-      if (attached.length >= MAX_IMAGES) {
-        setModalStatus('แนบครบ 3 รูปแล้ว ลบรูปเดิมก่อน', 'err');
-        return;
-      }
+      if (attached.length >= MAX_IMAGES) { setModalStatus('แนบครบ 3 รูปแล้ว', 'err'); return; }
       if (!navigator.mediaDevices?.getUserMedia) { cameraInput.click(); return; }
-      const request = ++cameraRequest;
-      cameraModal.classList.remove('hidden');
+      const req = ++cameraRequest; cameraModal.classList.remove('hidden');
       try {
-        const stream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: 'environment', width: { ideal: 1920 } }, audio: false
-        });
-        if (request !== cameraRequest) { stream.getTracks().forEach(t => t.stop()); return; }
-        cameraStream = stream;
-        cameraVideo.srcObject = stream;
-      } catch (err) {
-        closeCamera();
-        setModalStatus('เปิดกล้องไม่ได้ กรุณาอนุญาตการใช้กล้อง หรือเลือกรูปจากเครื่อง', 'err');
-      }
+        const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', width: { ideal: 1920 } }, audio: false });
+        if (req !== cameraRequest) { stream.getTracks().forEach(t => t.stop()); return; }
+        cameraStream = stream; cameraVideo.srcObject = stream;
+      } catch { closeCamera(); setModalStatus('เปิดกล้องไม่ได้', 'err'); }
     });
-
     $('shutterBtn').addEventListener('click', () => {
       if (!cameraVideo.videoWidth) return;
-      const canvas = document.createElement('canvas');
-      canvas.width = cameraVideo.videoWidth;
-      canvas.height = cameraVideo.videoHeight;
-      canvas.getContext('2d').drawImage(cameraVideo, 0, 0);
-      closeCamera();
-      canvas.toBlob(blob => addFiles([new File([blob], `photo-${Date.now()}.jpg`, { type: 'image/jpeg' })]), 'image/jpeg', 0.92);
+      const c = document.createElement('canvas'); c.width = cameraVideo.videoWidth; c.height = cameraVideo.videoHeight;
+      c.getContext('2d').drawImage(cameraVideo, 0, 0); closeCamera();
+      c.toBlob(b => addFiles([new File([b], `photo-${Date.now()}.jpg`, { type: 'image/jpeg' })]), 'image/jpeg', 1.0);
     });
     $('closeCameraBtn').addEventListener('click', closeCamera);
-    window.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && !cameraModal.classList.contains('hidden')) {
-        e.stopPropagation();
-        closeCamera();
-      }
-    }, true);
-
-    clearImageBtn.addEventListener('click', () => {
-      setAttachments([]);
-      setModalStatus('');
-    });
+    clearImageBtn.addEventListener('click', () => { setAttachments([]); setModalStatus(''); });
 
     function resetEditMode() {
-      editingRow = null;
-      formTitle.textContent = 'เพิ่มรายการอุปกรณ์';
-      saveBtn.textContent = 'บันทึกข้อมูล';
-      cancelEditBtn.classList.add('hidden');
-      itemForm.reset();
-      addTypeRow.classList.add('hidden');
-      newTypeInput.value = '';
-      syncTypeOptions('');
-      setAttachments([]);
-      setModalStatus('');
+      editingRow = null; formTitle.textContent = 'เพิ่มรายการอุปกรณ์'; saveBtn.textContent = 'บันทึกข้อมูล'; cancelEditBtn.classList.add('hidden');
+      itemForm.reset(); addTypeRow.classList.add('hidden'); newTypeInput.value = ''; syncTypeOptions(''); setAttachments([]); setModalStatus('');
     }
-
-    function closeForm() {
-      resetEditMode();
-      setFormOpen(false);
-    }
-
-    openFormBtn.addEventListener('click', () => {
-      resetEditMode();
-      setFormOpen(true);
-    });
+    function closeForm() { resetEditMode(); setFormOpen(false); }
+    openFormBtn.addEventListener('click', () => { resetEditMode(); setFormOpen(true); });
     closeFormBtn.addEventListener('click', closeForm);
     formModal.addEventListener('click', (e) => { if (e.target === formModal) closeForm(); });
-    document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && formModal.classList.contains('is-open')) closeForm();
-    });
-    cancelEditBtn.addEventListener('click', () => {
-      closeForm();
-      setStatus('ยกเลิกการแก้ไขแล้ว', 'idle');
-    });
-
-    function getRowImages(item) {
-      if (Array.isArray(item?.images)) return item.images.filter(Boolean);
-      const one = item?.image || item?.photo || item?.imageUrl;
-      return one ? [one] : [];
-    }
+    cancelEditBtn.addEventListener('click', () => { closeForm(); setStatus('ยกเลิกการแก้ไขแล้ว', 'idle'); });
 
     function renderTable() {
       const q = (searchInput.value || '').trim().toLowerCase();
@@ -567,295 +383,127 @@
       totalCount.textContent = `ทั้งหมด: ${filtered.length}`;
       tableBody.innerHTML = filtered.map((i, idx) => {
         const rowNum = i?.row || (idx + 2);
-        const imgs = getRowImages(i);
+        const imgs = Array.isArray(i?.images) ? i.images.filter(Boolean) : [];
         const imgCell = imgs.length
-          ? `<div class="flex gap-1">${imgs.map(src => `<button type="button" class="row-img-btn shrink-0 rounded overflow-hidden border border-[#2f4258]" data-src="${escapeHtml(src)}"><img src="${escapeHtml(src)}" alt="รูป" class="h-10 w-10 object-cover" /></button>`).join('')}</div>`
+          ? `<div class="flex gap-1">${imgs.map((src, n) => `<button type="button" class="row-img-btn shrink-0 rounded overflow-hidden border border-[#2f4258] bg-[#0f1420]" data-src="${escapeHtml(src)}"><img src="${escapeHtml(src)}" referrerpolicy="no-referrer" alt="รูป ${n + 1}" class="h-10 w-10 object-contain" /></button>`).join('')}</div>`
           : `<span class="text-xs text-slate-500">-</span>`;
-        const typeBadge = i?.type
-          ? `<span class="inline-block rounded-full bg-[#22334a] border border-[#2f4258] px-2.5 py-0.5 text-xs text-sky-200">${escapeHtml(i.type)}</span>`
-          : `<span class="text-xs text-slate-500">-</span>`;
-        return `
-          <tr class="border-b" data-row="${rowNum}">
-            <td class="p-2">${escapeHtml(i?.barcode)}</td>
-            <td class="p-2">${escapeHtml(i?.name)}</td>
-            <td class="p-2">${typeBadge}</td>
-            <td class="p-2">${imgCell}</td>
-            <td class="p-2">${escapeHtml(i?.note)}</td>
-            <td class="p-2 text-right">
-              <button type="button" class="row-menu-btn px-2 py-1 rounded hover:bg-[#2f4258]" aria-label="ตัวเลือก">⋮</button>
-            </td>
-          </tr>
-        `;
+        const typeBadge = i?.type ? `<span class="inline-block rounded-full bg-[#22334a] border border-[#2f4258] px-2.5 py-0.5 text-xs text-sky-200">${escapeHtml(i.type)}</span>` : `<span class="text-xs text-slate-500">-</span>`;
+        return `<tr class="border-b" data-row="${rowNum}"><td class="p-2">${escapeHtml(i?.barcode)}</td><td class="p-2">${escapeHtml(i?.name)}</td><td class="p-2">${typeBadge}</td><td class="p-2">${imgCell}</td><td class="p-2">${escapeHtml(i?.note)}</td><td class="p-2 text-right"><button type="button" class="row-menu-btn px-2 py-1 rounded hover:bg-[#2f4258]">⋮</button></td></tr>`;
       }).join('');
     }
 
     function syncDeleteMenuState() {
       const open = activeMenuRow !== null && deleteReasonOpenRow === activeMenuRow;
-      deleteReasonBox.classList.toggle('hidden', !open);
-      deleteReasonError.classList.add('hidden');
+      deleteReasonBox.classList.toggle('hidden', !open); deleteReasonError.classList.add('hidden');
       floatingDeleteBtn.textContent = 'ลบทิ้ง';
-      floatingDeleteBtn.className = open
-        ? 'w-full rounded px-3 py-1.5 text-left font-semibold bg-rose-600/90 text-white hover:bg-rose-600'
-        : 'w-full rounded px-3 py-1.5 text-left text-rose-300 hover:bg-[#22334a]';
+      floatingDeleteBtn.className = open ? 'w-full rounded px-3 py-1.5 text-left font-semibold bg-rose-600/90 text-white hover:bg-rose-600' : 'w-full rounded px-3 py-1.5 text-left text-rose-300 hover:bg-[#22334a]';
     }
-
-    function closeFloatingMenu() {
-      activeMenuRow = null;
-      deleteReasonOpenRow = null;
-      deleteReasonInput.value = '';
-      deleteReasonError.classList.add('hidden');
-      floatingRowMenu.classList.add('hidden');
-      syncDeleteMenuState();
-    }
+    function closeFloatingMenu() { activeMenuRow = null; deleteReasonOpenRow = null; deleteReasonInput.value = ''; deleteReasonError.classList.add('hidden'); floatingRowMenu.classList.add('hidden'); syncDeleteMenuState(); }
 
     document.addEventListener('click', (e) => {
       const imgBtn = e.target.closest('.row-img-btn');
-      if (imgBtn) {
+      if (imgBtn && imgBtn.dataset.src) {
         openLightbox(imgBtn.dataset.src);
         return;
       }
-
       const menuBtn = e.target.closest('.row-menu-btn');
       if (menuBtn) {
         const rowNum = Number(menuBtn.closest('tr[data-row]')?.dataset?.row);
         if (!rowNum) return;
-        if (activeMenuRow === rowNum && !floatingRowMenu.classList.contains('hidden')) {
-          closeFloatingMenu();
-          return;
-        }
+        if (activeMenuRow === rowNum && !floatingRowMenu.classList.contains('hidden')) { closeFloatingMenu(); return; }
         activeMenuRow = rowNum;
-        if (deleteReasonOpenRow !== rowNum) {
-          deleteReasonOpenRow = null;
-          deleteReasonInput.value = '';
-        }
+        if (deleteReasonOpenRow !== rowNum) { deleteReasonOpenRow = null; deleteReasonInput.value = ''; }
         syncDeleteMenuState();
-
         const rect = menuBtn.getBoundingClientRect();
         floatingRowMenu.classList.remove('hidden');
-        const menuW = floatingRowMenu.offsetWidth || 224;
-        const menuH = floatingRowMenu.offsetHeight || 110;
-        const left = Math.max(8, Math.min(window.innerWidth - menuW - 8, rect.right - menuW));
-        const openUp = (window.innerHeight - rect.bottom) < (menuH + 12);
-        const top = openUp ? Math.max(8, rect.top - menuH - 4) : (rect.bottom + 4);
-        floatingRowMenu.style.left = left + 'px';
-        floatingRowMenu.style.top = top + 'px';
+        const menuW = floatingRowMenu.offsetWidth || 224, menuH = floatingRowMenu.offsetHeight || 110;
+        floatingRowMenu.style.left = Math.max(8, Math.min(window.innerWidth - menuW - 8, rect.right - menuW)) + 'px';
+        floatingRowMenu.style.top = ((window.innerHeight - rect.bottom) < (menuH + 12) ? Math.max(8, rect.top - menuH - 4) : (rect.bottom + 4)) + 'px';
         return;
       }
-
       if (!e.target.closest('#floatingRowMenu')) closeFloatingMenu();
-    });
-
-    deleteReasonInput.addEventListener('input', () => {
-      if (deleteReasonInput.value.trim()) deleteReasonError.classList.add('hidden');
-    });
-
-    deleteReasonInput.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') {
-        e.preventDefault();
-        floatingDeleteBtn.click();
-      }
     });
 
     let scale = 1, posX = 0, posY = 0, moved = false, pinchGap = 0;
     const pointers = new Map();
-
-    function applyZoom() {
-      if (scale <= 1) { scale = 1; posX = 0; posY = 0; }
-      lightboxImg.style.transform = `translate(${posX}px, ${posY}px) scale(${scale})`;
-      lightboxImg.classList.toggle('zoomed', scale > 1);
-    }
-
+    function applyZoom() { if (scale <= 1) { scale = 1; posX = 0; posY = 0; } lightboxImg.style.transform = `translate(${posX}px, ${posY}px) scale(${scale})`; lightboxImg.classList.toggle('zoomed', scale > 1); }
     function zoomAt(clientX, clientY, next) {
       next = Math.min(5, Math.max(1, next));
       const box = $('zoomBox').getBoundingClientRect();
-      const px = clientX - box.left - box.width / 2;
-      const py = clientY - box.top - box.height / 2;
-      posX = px - (px - posX) * next / scale;
-      posY = py - (py - posY) * next / scale;
-      scale = next;
-      applyZoom();
+      const px = clientX - box.left - box.width / 2, py = clientY - box.top - box.height / 2;
+      posX = px - (px - posX) * next / scale; posY = py - (py - posY) * next / scale; scale = next; applyZoom();
     }
-
     function openLightbox(src) {
       if (!src) return;
-      lightboxImg.src = src;
-      scale = 1;
-      applyZoom();
-      imageLightbox.classList.remove('hidden');
+      lightboxMeta.textContent = 'กำลังโหลด...';
+      lightboxImg.onload = () => {
+        lightboxMeta.textContent = `ขนาดจริง: ${lightboxImg.naturalWidth} × ${lightboxImg.naturalHeight} px`;
+      };
+      lightboxImg.src = src; scale = 1; applyZoom(); imageLightbox.classList.remove('hidden');
     }
-
-    function closeLightbox() {
-      pointers.clear();
-      imageLightbox.classList.add('hidden');
-    }
-
-    lightboxImg.addEventListener('pointerdown', (e) => {
-      e.preventDefault();
-      lightboxImg.setPointerCapture(e.pointerId);
-      if (!pointers.size) moved = false;
-      pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-      pinchGap = 0;
-    });
-
+    function closeLightbox() { pointers.clear(); imageLightbox.classList.add('hidden'); }
+    lightboxImg.addEventListener('pointerdown', (e) => { e.preventDefault(); lightboxImg.setPointerCapture(e.pointerId); if (!pointers.size) moved = false; pointers.set(e.pointerId, { x: e.clientX, y: e.clientY }); pinchGap = 0; });
     lightboxImg.addEventListener('pointermove', (e) => {
-      const last = pointers.get(e.pointerId);
-      if (!last) return;
+      const last = pointers.get(e.pointerId); if (!last) return;
       const dx = e.clientX - last.x, dy = e.clientY - last.y;
       if (!moved && Math.hypot(dx, dy) < 5 && pointers.size === 1) return;
-      moved = true;
-      lightboxImg.classList.add('dragging');
-      pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-      if (pointers.size === 2) {
-        const [p1, p2] = [...pointers.values()];
-        const gap = Math.hypot(p1.x - p2.x, p1.y - p2.y);
-        if (pinchGap) zoomAt((p1.x + p2.x) / 2, (p1.y + p2.y) / 2, scale * gap / pinchGap);
-        pinchGap = gap;
-      } else if (scale > 1) {
-        posX += dx;
-        posY += dy;
-        applyZoom();
-      }
+      moved = true; lightboxImg.classList.add('dragging'); pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (pointers.size === 2) { const [p1, p2] = [...pointers.values()]; const gap = Math.hypot(p1.x - p2.x, p1.y - p2.y); if (pinchGap) zoomAt((p1.x + p2.x) / 2, (p1.y + p2.y) / 2, scale * gap / pinchGap); pinchGap = gap; }
+      else if (scale > 1) { posX += dx; posY += dy; applyZoom(); }
     });
-
-    function endPointer(e) {
-      if (!pointers.delete(e.pointerId)) return;
-      pinchGap = 0;
-      if (pointers.size) return;
-      lightboxImg.classList.remove('dragging');
-      if (!moved && e.type === 'pointerup') zoomAt(e.clientX, e.clientY, scale > 1 ? 1 : 2.5);
-    }
-    lightboxImg.addEventListener('pointerup', endPointer);
-    lightboxImg.addEventListener('pointercancel', endPointer);
-
-    $('zoomBox').addEventListener('wheel', (e) => {
-      e.preventDefault();
-      zoomAt(e.clientX, e.clientY, scale * (e.deltaY < 0 ? 1.2 : 1 / 1.2));
-    }, { passive: false });
-
+    function endPointer(e) { if (!pointers.delete(e.pointerId)) return; pinchGap = 0; if (pointers.size) return; lightboxImg.classList.remove('dragging'); if (!moved && e.type === 'pointerup') zoomAt(e.clientX, e.clientY, scale > 1 ? 1 : 2.5); }
+    lightboxImg.addEventListener('pointerup', endPointer); lightboxImg.addEventListener('pointercancel', endPointer);
+    $('zoomBox').addEventListener('wheel', (e) => { e.preventDefault(); zoomAt(e.clientX, e.clientY, scale * (e.deltaY < 0 ? 1.2 : 1 / 1.2)); }, { passive: false });
     closeLightboxBtn.addEventListener('click', closeLightbox);
-    imageLightbox.addEventListener('click', (e) => {
-      if (e.target === imageLightbox) closeLightbox();
-    });
-    window.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && !imageLightbox.classList.contains('hidden')) {
-        e.stopPropagation();
-        closeLightbox();
-      }
-    }, true);
-
-    window.addEventListener('scroll', closeFloatingMenu, true);
-    window.addEventListener('resize', closeFloatingMenu);
+    imageLightbox.addEventListener('click', (e) => { if (e.target === imageLightbox) closeLightbox(); });
+    window.addEventListener('scroll', closeFloatingMenu, true); window.addEventListener('resize', closeFloatingMenu);
 
     floatingEditBtn.addEventListener('click', () => {
-      const rowNum = activeMenuRow;
-      closeFloatingMenu();
-      if (!rowNum) return;
-      const item = items.find((x, idx) => (x?.row || (idx + 2)) === rowNum);
-      if (!item) return;
-      editingRow = rowNum;
-      barcodeInput.value = item.barcode || '';
-      nameInput.value = item.name || '';
-      noteInput.value = item.note || '';
-      addTypeRow.classList.add('hidden');
-      newTypeInput.value = '';
+      const rowNum = activeMenuRow; closeFloatingMenu(); if (!rowNum) return;
+      const item = items.find((x, idx) => (x?.row || (idx + 2)) === rowNum); if (!item) return;
+      editingRow = rowNum; barcodeInput.value = item.barcode || ''; nameInput.value = item.name || ''; noteInput.value = item.note || '';
       syncTypeOptions(item.type || '');
       const names = String(item.imageName || '').split('|');
-      setAttachments(getRowImages(item).map((data, n) => ({ data, name: names[n] || '' })));
-      formTitle.textContent = `แก้ไขรายการ (แถวที่ ${rowNum})`;
-      saveBtn.textContent = 'อัปเดตข้อมูล';
-      cancelEditBtn.classList.remove('hidden');
-      setModalStatus('');
-      setFormOpen(true);
+      const imgs = Array.isArray(item.images) ? item.images.filter(Boolean) : [];
+      setAttachments(imgs.map((data, n) => ({ data, name: names[n] || '' })));
+      formTitle.textContent = `แก้ไขรายการ (แถวที่ ${rowNum})`; saveBtn.textContent = 'อัปเดตข้อมูล'; cancelEditBtn.classList.remove('hidden'); setFormOpen(true);
     });
 
-    floatingDeleteBtn.addEventListener('click', async () => {
-      const rowNum = activeMenuRow;
-      if (!rowNum) return;
-
-      if (deleteReasonOpenRow !== rowNum) {
-        deleteReasonOpenRow = rowNum;
-        syncDeleteMenuState();
-        setTimeout(() => deleteReasonInput.focus(), 20);
-        return;
-      }
-
+    floatingDeleteBtn.addEventListener('click', () => {
+      const rowNum = activeMenuRow; if (!rowNum) return;
+      if (deleteReasonOpenRow !== rowNum) { deleteReasonOpenRow = rowNum; syncDeleteMenuState(); setTimeout(() => deleteReasonInput.focus(), 20); return; }
       const reason = deleteReasonInput.value.trim();
-      if (!reason) {
-        deleteReasonError.classList.remove('hidden');
-        deleteReasonInput.focus();
-        return;
-      }
-
+      if (!reason) { deleteReasonError.classList.remove('hidden'); deleteReasonInput.focus(); return; }
       const targetItem = items.find((x, idx) => (x?.row || (idx + 2)) === rowNum);
-      const payload = {
-        action: 'delete',
-        row: rowNum,
-        barcode: targetItem?.barcode || '',
-        name: targetItem?.name || '',
-        reason
-      };
-
       closeFloatingMenu();
-      items = items.filter((x, idx) => (x?.row || (idx + 2)) !== rowNum);
-      syncTypeOptions();
-      renderTable();
-      if (editingRow === rowNum) closeForm();
       setStatus('กำลังลบ...', 'busy');
-
-      try {
-        await fetch(API_URL, {
-          method: 'POST',
-          mode: 'no-cors',
-          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify(payload)
-        });
-        setStatus('ลบทิ้งและบันทึกประวัติแล้ว', 'ok');
-      } catch (err) {
-        setStatus('ลบไม่สำเร็จ: ' + err.message, 'err');
-      }
+      google.script.run
+        .withSuccessHandler(res => {
+          items = (res && res.items) ? res.items : [];
+          syncTypeOptions(); renderTable();
+          if (editingRow === rowNum) closeForm();
+          setStatus('ลบทิ้งและบันทึกประวัติแล้ว', 'ok');
+        })
+        .withFailureHandler(err => setStatus('ลบไม่สำเร็จ: ' + err.message, 'err'))
+        .deleteItem({ row: rowNum, barcode: targetItem?.barcode || '', name: targetItem?.name || '', reason });
     });
 
-    function loadDataJsonp() {
-      return new Promise((resolve, reject) => {
-        const cb = 'cb_' + Date.now();
-        const s = document.createElement('script');
-        const timer = setTimeout(() => { cleanup(); reject(new Error('timeout')); }, 8000);
-        function cleanup() { clearTimeout(timer); delete window[cb]; s.remove(); }
-        window[cb] = (data) => { cleanup(); resolve(data); };
-        s.src = API_URL + (API_URL.includes('?') ? '&' : '?') + 'callback=' + cb;
-        s.onerror = () => { cleanup(); reject(new Error('jsonp failed')); };
-        document.body.appendChild(s);
-      });
-    }
-
-    async function loadData() {
+    function loadData() {
       setStatus('กำลังโหลดข้อมูล...', 'busy');
-      try {
-        const data = await loadDataJsonp();
-        items = Array.isArray(data) ? data : (Array.isArray(data?.data) ? data.data : []);
-        syncTypeOptions();
-        renderTable();
-        setStatus('', 'idle');
-      } catch (err) {
-        setStatus('โหลดข้อมูลไม่สำเร็จ: ' + err.message, 'err');
-      }
+      google.script.run
+        .withSuccessHandler(data => {
+          items = Array.isArray(data) ? data : [];
+          syncTypeOptions(); renderTable(); setStatus('', 'idle');
+        })
+        .withFailureHandler(err => setStatus('โหลดข้อมูลไม่สำเร็จ: ' + err.message, 'err'))
+        .getItems();
     }
 
-    itemForm.addEventListener('submit', async (e) => {
-      e.preventDefault();
-      saveBtn.disabled = true;
-      const isEdit = Boolean(editingRow);
-      const targetRow = editingRow;
-      const pendingNewType = newTypeInput.value.trim();
-      const selectedType = pendingNewType || typeSelect.value.trim();
-      if (pendingNewType) {
-        const customTypes = loadCustomTypes();
-        if (!customTypes.includes(pendingNewType)) {
-          customTypes.push(pendingNewType);
-          saveCustomTypes(customTypes);
-        }
-      }
-
+    itemForm.addEventListener('submit', (e) => {
+      e.preventDefault(); saveBtn.disabled = true;
+      const isEdit = Boolean(editingRow), targetRow = editingRow;
+      const pendingNewType = newTypeInput.value.trim(), selectedType = pendingNewType || typeSelect.value.trim();
+      if (pendingNewType) { const c = loadCustomTypes(); if (!c.includes(pendingNewType)) { c.push(pendingNewType); saveCustomTypes(c); } }
       const payload = {
         action: isEdit ? 'update' : 'create',
         row: targetRow || undefined,
@@ -866,100 +514,36 @@
         images: attached.map(a => a.data),
         imageName: attached.map(a => a.name).join('|')
       };
-
       setModalStatus(isEdit ? 'กำลังอัปเดต...' : 'กำลังบันทึก...', 'busy');
-
-      try {
-        await fetch(API_URL, {
-          method: 'POST',
-          mode: 'no-cors',
-          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify(payload)
-        });
-        if (isEdit) {
-          const idx = items.findIndex((x, i) => (x?.row || (i + 2)) === targetRow);
-          if (idx !== -1) items[idx] = { ...items[idx], ...payload };
-        } else {
-          const nextRow = items.reduce((max, x, i) => Math.max(max, x?.row || (i + 2)), 1) + 1;
-          items.push({ row: nextRow, ...payload });
-        }
-        syncTypeOptions(selectedType);
-        renderTable();
-        closeForm();
-        setStatus(isEdit ? 'อัปเดตแล้ว' : 'บันทึกแล้ว', 'ok');
-        setTimeout(loadData, 1500);
-      } catch (err) {
-        setModalStatus('บันทึกไม่สำเร็จ: ' + err.message, 'err');
-      } finally {
-        saveBtn.disabled = false;
-      }
+      google.script.run
+        .withSuccessHandler(res => {
+          items = (res && res.items) ? res.items : [];
+          syncTypeOptions(selectedType); renderTable(); closeForm();
+          setStatus(isEdit ? 'อัปเดตแล้ว' : 'บันทึกแล้ว', 'ok');
+          saveBtn.disabled = false;
+        })
+        .withFailureHandler(err => {
+          setModalStatus('บันทึกไม่สำเร็จ: ' + err.message, 'err');
+          saveBtn.disabled = false;
+        })
+        .saveItem(payload);
     });
 
     $('refreshBtn').addEventListener('click', loadData);
     searchInput.addEventListener('input', renderTable);
     typeFilter.addEventListener('change', renderTable);
 
-    // GIF ตกแต่งเล่นๆ ไม่บันทึก รีเฟรชแล้วหาย
-    const gifDecor = $('gifDecor'), gifInput = $('gifInput'), gifPlaceholder = $('gifPlaceholder');
-    gifDecor.addEventListener('load', () => {
-      gifDecor.classList.remove('hidden');
-      gifPlaceholder.classList.add('hidden');
-    });
-    gifDecor.addEventListener('error', () => {
-      gifDecor.classList.add('hidden');
-      gifPlaceholder.classList.remove('hidden');
-    });
+    const gifDecor = $('gifDecor'), gifInput = $('gifInput'), gifPlaceholder = $('gifPlaceholder'), gifPanel = $('gifPanel'), gifUrl = $('gifUrl');
+    gifDecor.addEventListener('load', () => { gifDecor.classList.remove('hidden'); gifPlaceholder.classList.add('hidden'); });
+    gifDecor.addEventListener('error', () => { gifDecor.classList.add('hidden'); gifPlaceholder.classList.remove('hidden'); });
+    function saveGif(src) { gifDecor.src = src; gifPanel.classList.add('hidden'); }
+    $('gifSlot').addEventListener('click', () => { $('gifUrlRow').classList.add('hidden'); gifPanel.classList.toggle('hidden'); });
+    $('gifLinkChoiceBtn').addEventListener('click', () => { $('gifUrlRow').classList.remove('hidden'); gifUrl.focus(); });
+    $('gifUrlBtn').addEventListener('click', () => { const u = gifUrl.value.trim(); if (/^https:\/\//i.test(u)) { saveGif(u); gifUrl.value = ''; } });
+    $('gifRemoveBtn').addEventListener('click', () => { gifDecor.removeAttribute('src'); gifDecor.classList.add('hidden'); gifPlaceholder.classList.remove('hidden'); gifPanel.classList.add('hidden'); });
+    gifInput.addEventListener('change', () => { const f = gifInput.files[0]; gifInput.value = ''; if (!f) return; const r = new FileReader(); r.onload = () => saveGif(r.result); r.readAsDataURL(f); });
 
-    const gifPanel = $('gifPanel'), gifUrl = $('gifUrl');
-
-    function saveGif(src) {
-      gifDecor.src = src;
-      gifPanel.classList.add('hidden');
-    }
-
-    $('gifSlot').addEventListener('click', () => {
-      $('gifUrlRow').classList.add('hidden');
-      gifPanel.classList.toggle('hidden');
-    });
-    $('gifLinkChoiceBtn').addEventListener('click', () => {
-      $('gifUrlRow').classList.remove('hidden');
-      gifUrl.focus();
-    });
-
-    function useGifLink() {
-      const url = gifUrl.value.trim();
-      if (!/^https:\/\//i.test(url)) { setStatus('ลิงก์ต้องขึ้นต้นด้วย https://', 'err'); return; }
-      const test = new Image();
-      test.referrerPolicy = 'no-referrer';
-      test.onload = () => { saveGif(url); gifUrl.value = ''; setStatus(''); };
-      test.onerror = () => setStatus('โหลดรูปจากลิงก์นี้ไม่ได้ ต้องเป็นลิงก์ตรงไปที่ไฟล์รูป', 'err');
-      test.src = url;
-    }
-    $('gifUrlBtn').addEventListener('click', useGifLink);
-    gifUrl.addEventListener('keydown', (e) => { if (e.key === 'Enter') useGifLink(); });
-
-    $('gifRemoveBtn').addEventListener('click', () => {
-      gifDecor.removeAttribute('src');
-      gifDecor.classList.add('hidden');
-      gifPlaceholder.classList.remove('hidden');
-      gifPanel.classList.add('hidden');
-    });
-
-    gifInput.addEventListener('change', () => {
-      const file = gifInput.files[0];
-      gifInput.value = '';
-      if (!file) return;
-      if (file.size > 2 * 1024 * 1024) { setStatus('ไฟล์รูปต้องไม่เกิน 2 MB', 'err'); return; }
-      const reader = new FileReader();
-      reader.onload = () => {
-        saveGif(reader.result);
-      };
-      reader.readAsDataURL(file);
-    });
-
-    syncTypeOptions();
-    renderTable();
-    loadData();
+    syncTypeOptions(); renderTable(); loadData();
   </script>
 </body>
 </html>
