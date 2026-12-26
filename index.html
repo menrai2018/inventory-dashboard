@@ -185,9 +185,13 @@
     </div>
   </div>
 
-  <div id="floatingRowMenu" class="hidden fixed z-50 w-36 rounded-lg border border-[#2f4258] bg-[#121d2b] shadow-xl py-1 text-left text-xs">
-    <button type="button" id="floatingEditBtn" class="w-full px-3 py-1.5 hover:bg-[#22334a]">แก้ไข</button>
-    <button type="button" id="floatingDeleteBtn" class="w-full px-3 py-1.5 text-rose-300 hover:bg-[#22334a]">ลบทิ้ง</button>
+  <div id="floatingRowMenu" class="hidden fixed z-50 w-56 rounded-lg border border-[#2f4258] bg-[#121d2b] shadow-xl p-1.5 text-left text-xs space-y-1">
+    <button type="button" id="floatingEditBtn" class="w-full rounded px-3 py-1.5 text-left hover:bg-[#22334a]">แก้ไข</button>
+    <div id="deleteReasonBox" class="hidden px-1.5 pt-1 space-y-1.5">
+      <input id="deleteReasonInput" type="text" placeholder="ระบุสาเหตุการลบ..." class="w-full border rounded px-2.5 py-1.5 text-xs" />
+      <p id="deleteReasonError" class="hidden text-[11px] text-rose-300 px-0.5">กรุณาระบุสาเหตุการลบ</p>
+    </div>
+    <button type="button" id="floatingDeleteBtn" class="w-full rounded px-3 py-1.5 text-left text-rose-300 hover:bg-[#22334a]">ลบทิ้ง</button>
   </div>
 
   <div id="imageLightbox" class="hidden fixed inset-0 z-50 bg-black/80 p-4 flex items-center justify-center">
@@ -205,7 +209,7 @@
     let items = [];
     let editingRow = null;
     let activeMenuRow = null;
-    let deleteArmedRow = null;
+    let deleteReasonOpenRow = null;
     const MAX_IMAGES = 3;
     let attached = []; // [{ data, name }]
 
@@ -220,6 +224,7 @@
     const imagePreviewWrap = $('imagePreviewWrap');
     const saveBtn = $('saveBtn'), cancelEditBtn = $('cancelEditBtn');
     const floatingRowMenu = $('floatingRowMenu'), floatingEditBtn = $('floatingEditBtn'), floatingDeleteBtn = $('floatingDeleteBtn');
+    const deleteReasonBox = $('deleteReasonBox'), deleteReasonInput = $('deleteReasonInput'), deleteReasonError = $('deleteReasonError');
     const imageLightbox = $('imageLightbox'), lightboxImg = $('lightboxImg'), closeLightboxBtn = $('closeLightboxBtn');
 
     function setStatus(text, type = 'idle') {
@@ -300,7 +305,6 @@
             canvas.width = width;
             canvas.height = height;
             canvas.getContext('2d').drawImage(img, 0, 0, width, height);
-            // ย่อต่อจนข้อความรูปสั้นพอสำหรับ 1 ช่องใน Google Sheet
             let out = canvas.toDataURL('image/jpeg', quality);
             while (out.length > 49000 && canvas.width > 80) {
               canvas.width = Math.round(canvas.width * 0.85);
@@ -359,7 +363,6 @@
         setModalStatus('แนบครบ 3 รูปแล้ว ลบรูปเดิมก่อน', 'err');
         return;
       }
-      // เบราว์เซอร์ที่เปิดกล้องสดไม่ได้ ให้ใช้กล้องของเครื่องแทน
       if (!navigator.mediaDevices?.getUserMedia) { cameraInput.click(); return; }
       const request = ++cameraRequest;
       cameraModal.classList.remove('hidden');
@@ -459,19 +462,23 @@
       }).join('');
     }
 
-    function syncDeleteButtonState() {
-      const armed = activeMenuRow !== null && deleteArmedRow === activeMenuRow;
-      floatingDeleteBtn.textContent = armed ? 'ยืนยันลบทิ้ง?' : 'ลบทิ้ง';
-      floatingDeleteBtn.className = armed
-        ? 'w-full px-3 py-1.5 font-semibold bg-rose-600/90 text-white hover:bg-rose-600'
-        : 'w-full px-3 py-1.5 text-rose-300 hover:bg-[#22334a]';
+    function syncDeleteMenuState() {
+      const open = activeMenuRow !== null && deleteReasonOpenRow === activeMenuRow;
+      deleteReasonBox.classList.toggle('hidden', !open);
+      deleteReasonError.classList.add('hidden');
+      floatingDeleteBtn.textContent = 'ลบทิ้ง';
+      floatingDeleteBtn.className = open
+        ? 'w-full rounded px-3 py-1.5 text-left font-semibold bg-rose-600/90 text-white hover:bg-rose-600'
+        : 'w-full rounded px-3 py-1.5 text-left text-rose-300 hover:bg-[#22334a]';
     }
 
     function closeFloatingMenu() {
       activeMenuRow = null;
-      deleteArmedRow = null;
+      deleteReasonOpenRow = null;
+      deleteReasonInput.value = '';
+      deleteReasonError.classList.add('hidden');
       floatingRowMenu.classList.add('hidden');
-      syncDeleteButtonState();
+      syncDeleteMenuState();
     }
 
     document.addEventListener('click', (e) => {
@@ -490,13 +497,16 @@
           return;
         }
         activeMenuRow = rowNum;
-        if (deleteArmedRow !== rowNum) deleteArmedRow = null;
-        syncDeleteButtonState();
+        if (deleteReasonOpenRow !== rowNum) {
+          deleteReasonOpenRow = null;
+          deleteReasonInput.value = '';
+        }
+        syncDeleteMenuState();
 
         const rect = menuBtn.getBoundingClientRect();
         floatingRowMenu.classList.remove('hidden');
-        const menuW = floatingRowMenu.offsetWidth || 144;
-        const menuH = floatingRowMenu.offsetHeight || 72;
+        const menuW = floatingRowMenu.offsetWidth || 224;
+        const menuH = floatingRowMenu.offsetHeight || 110;
         const left = Math.max(8, Math.min(window.innerWidth - menuW - 8, rect.right - menuW));
         const openUp = (window.innerHeight - rect.bottom) < (menuH + 12);
         const top = openUp ? Math.max(8, rect.top - menuH - 4) : (rect.bottom + 4);
@@ -508,6 +518,17 @@
       if (!e.target.closest('#floatingRowMenu')) closeFloatingMenu();
     });
 
+    deleteReasonInput.addEventListener('input', () => {
+      if (deleteReasonInput.value.trim()) deleteReasonError.classList.add('hidden');
+    });
+
+    deleteReasonInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        floatingDeleteBtn.click();
+      }
+    });
+
     let scale = 1, posX = 0, posY = 0, moved = false, pinchGap = 0;
     const pointers = new Map();
 
@@ -517,7 +538,6 @@
       lightboxImg.classList.toggle('zoomed', scale > 1);
     }
 
-    // ซูมโดยยึดตำแหน่งที่กดไว้กับที่
     function zoomAt(clientX, clientY, next) {
       next = Math.min(5, Math.max(1, next));
       const box = $('zoomBox').getBoundingClientRect();
@@ -589,7 +609,6 @@
     imageLightbox.addEventListener('click', (e) => {
       if (e.target === imageLightbox) closeLightbox();
     });
-    // กด Esc ปิดรูปก่อน โดยไม่ปิดหน้าแก้ไข
     window.addEventListener('keydown', (e) => {
       if (e.key === 'Escape' && !imageLightbox.classList.contains('hidden')) {
         e.stopPropagation();
@@ -623,11 +642,28 @@
       const rowNum = activeMenuRow;
       if (!rowNum) return;
 
-      if (deleteArmedRow !== rowNum) {
-        deleteArmedRow = rowNum;
-        syncDeleteButtonState();
+      if (deleteReasonOpenRow !== rowNum) {
+        deleteReasonOpenRow = rowNum;
+        syncDeleteMenuState();
+        setTimeout(() => deleteReasonInput.focus(), 20);
         return;
       }
+
+      const reason = deleteReasonInput.value.trim();
+      if (!reason) {
+        deleteReasonError.classList.remove('hidden');
+        deleteReasonInput.focus();
+        return;
+      }
+
+      const targetItem = items.find((x, idx) => (x?.row || (idx + 2)) === rowNum);
+      const payload = {
+        action: 'delete',
+        row: rowNum,
+        barcode: targetItem?.barcode || '',
+        name: targetItem?.name || '',
+        reason
+      };
 
       closeFloatingMenu();
       items = items.filter((x, idx) => (x?.row || (idx + 2)) !== rowNum);
@@ -640,9 +676,9 @@
           method: 'POST',
           mode: 'no-cors',
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify({ action: 'delete', row: rowNum })
+          body: JSON.stringify(payload)
         });
-        setStatus('ลบทิ้งแล้ว', 'ok');
+        setStatus('ลบทิ้งและบันทึกประวัติแล้ว', 'ok');
       } catch (err) {
         setStatus('ลบไม่สำเร็จ: ' + err.message, 'err');
       }
@@ -707,7 +743,7 @@
         renderTable();
         closeForm();
         setStatus(isEdit ? 'อัปเดตแล้ว' : 'บันทึกแล้ว', 'ok');
-        setTimeout(loadData, 1500); // โหลดใหม่เพื่อยืนยันว่าลงชีตจริง
+        setTimeout(loadData, 1500);
       } catch (err) {
         setModalStatus('บันทึกไม่สำเร็จ: ' + err.message, 'err');
       } finally {
