@@ -22,8 +22,8 @@
       background:linear-gradient(90deg,#38bdf8,#64748b,#38bdf8); background-size:200% 100%; animation:flow 4s linear infinite; }
     .panel { background:linear-gradient(180deg,#1d2a3c,var(--panel)); border:1px solid var(--line);
       box-shadow:0 16px 40px rgba(2,8,20,.45), inset 0 1px 0 rgba(186,230,253,.08); }
-    input[type=text] { background:var(--field); border-color:var(--line); color:var(--text); font-family:inherit; transition:border-color .2s, box-shadow .2s; }
-    input[type=text]:focus { outline:none; border-color:var(--accent); box-shadow:0 0 0 3px rgba(56,189,248,.22); }
+    input[type=text], select { background:var(--field); border-color:var(--line); color:var(--text); font-family:inherit; transition:border-color .2s, box-shadow .2s; }
+    input[type=text]:focus, select:focus { outline:none; border-color:var(--accent); box-shadow:0 0 0 3px rgba(56,189,248,.22); }
     input::placeholder { color:var(--muted); }
     button, label[for=imageInput] { transition:transform .15s, filter .15s, box-shadow .2s, background-color .2s, border-color .2s; }
     button:not(:disabled):hover, label[for=imageInput]:hover { transform:translateY(-1px); filter:brightness(1.12); }
@@ -119,8 +119,11 @@
     </div>
 
     <div class="panel rounded-xl p-4 space-y-3">
-      <div class="flex gap-2">
-        <input id="search" type="text" placeholder="ค้นหารหัส / ชื่อ / หมายเหตุ..." class="flex-1 min-w-0 border rounded-lg px-3 py-2 text-sm" />
+      <div class="flex flex-wrap gap-2">
+        <input id="search" type="text" placeholder="ค้นหารหัส / ชื่อ / ชนิด / หมายเหตุ..." class="flex-1 min-w-[180px] border rounded-lg px-3 py-2 text-sm" />
+        <select id="typeFilter" aria-label="เลือกดูตามชนิดอุปกรณ์" class="border rounded-lg px-3 py-2 text-sm">
+          <option value="">ทุกชนิด</option>
+        </select>
         <button id="refreshBtn" type="button" class="bg-[#2f4258] px-3 py-2 rounded-lg text-sm">รีเฟรช</button>
       </div>
       <div class="overflow-x-auto">
@@ -129,6 +132,7 @@
             <tr class="border-b border-[#2f4258]">
               <th class="p-2">รหัสอุปกรณ์</th>
               <th class="p-2">ชื่อ</th>
+              <th class="p-2">ชนิด</th>
               <th class="p-2">รูปภาพ</th>
               <th class="p-2">หมายเหตุ</th>
               <th class="p-2 w-12 text-right"></th>
@@ -150,6 +154,18 @@
       <form id="itemForm" class="grid grid-cols-1 md:grid-cols-2 gap-3">
         <input id="barcode" type="text" placeholder="รหัสอุปกรณ์" required class="border rounded-lg px-3 py-2 text-sm" />
         <input id="name" type="text" placeholder="ชื่อ" required class="border rounded-lg px-3 py-2 text-sm" />
+
+        <div class="md:col-span-2 space-y-2">
+          <div class="flex gap-2">
+            <select id="typeSelect" aria-label="ชนิดอุปกรณ์" class="flex-1 min-w-0 border rounded-lg px-3 py-2 text-sm"></select>
+            <button type="button" id="toggleAddTypeBtn" class="bg-[#2f4258] text-sky-200 px-3 py-2 rounded-lg text-sm shrink-0">+ เพิ่มชนิด</button>
+          </div>
+          <div id="addTypeRow" class="hidden flex gap-2">
+            <input id="newTypeInput" type="text" placeholder="พิมพ์ชื่อชนิดอุปกรณ์ใหม่..." class="flex-1 min-w-0 border rounded-lg px-3 py-2 text-sm" />
+            <button type="button" id="saveTypeBtn" class="bg-sky-400 text-slate-900 font-semibold px-3 py-2 rounded-lg text-sm shrink-0">เพิ่ม</button>
+          </div>
+        </div>
+
         <input id="note" type="text" placeholder="หมายเหตุ" class="md:col-span-2 border rounded-lg px-3 py-2 text-sm" />
 
         <div class="md:col-span-2 space-y-2">
@@ -206,6 +222,9 @@
 
   <script>
     const API_URL = 'https://script.google.com/macros/s/AKfycbzpFsh4JkOIkTlNQW0aFoh1RcCXNXI1PY82FcXqp3CjIU9YmAnRb8UR1gKI61sXlWoD8Q/exec';
+    const TYPE_STORAGE_KEY = 'dashboard_device_types_v1';
+    const DEFAULT_TYPES = ['คอมพิวเตอร์', 'โน้ตบุ๊ก', 'จอภาพ', 'เครื่องพิมพ์', 'อุปกรณ์เครือข่าย'];
+
     let items = [];
     let editingRow = null;
     let activeMenuRow = null;
@@ -217,6 +236,8 @@
     const statusMsg = $('statusMsg'), statusText = $('statusText');
     const modalStatusMsg = $('modalStatusMsg'), modalStatusText = $('modalStatusText');
     const tableBody = $('tableBody'), totalCount = $('totalCount'), searchInput = $('search');
+    const typeFilter = $('typeFilter'), typeSelect = $('typeSelect');
+    const toggleAddTypeBtn = $('toggleAddTypeBtn'), addTypeRow = $('addTypeRow'), newTypeInput = $('newTypeInput'), saveTypeBtn = $('saveTypeBtn');
     const openFormBtn = $('openFormBtn'), closeFormBtn = $('closeFormBtn');
     const formModal = $('formModal'), formTitle = $('formTitle'), itemForm = $('itemForm');
     const barcodeInput = $('barcode'), nameInput = $('name'), noteInput = $('note');
@@ -226,6 +247,69 @@
     const floatingRowMenu = $('floatingRowMenu'), floatingEditBtn = $('floatingEditBtn'), floatingDeleteBtn = $('floatingDeleteBtn');
     const deleteReasonBox = $('deleteReasonBox'), deleteReasonInput = $('deleteReasonInput'), deleteReasonError = $('deleteReasonError');
     const imageLightbox = $('imageLightbox'), lightboxImg = $('lightboxImg'), closeLightboxBtn = $('closeLightboxBtn');
+
+    function loadCustomTypes() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(TYPE_STORAGE_KEY) || '[]');
+        return Array.isArray(saved) ? saved.map(s => String(s).trim()).filter(Boolean) : [];
+      } catch {
+        return [];
+      }
+    }
+
+    function saveCustomTypes(list) {
+      try {
+        localStorage.setItem(TYPE_STORAGE_KEY, JSON.stringify(list));
+      } catch {}
+    }
+
+    function getAllTypes() {
+      const sheetTypes = (Array.isArray(items) ? items : []).map(i => String(i?.type || '').trim()).filter(Boolean);
+      const customTypes = loadCustomTypes();
+      return [...new Set([...DEFAULT_TYPES, ...customTypes, ...sheetTypes])];
+    }
+
+    function syncTypeOptions(selectedType) {
+      const allTypes = getAllTypes();
+      const currentFilter = typeFilter.value;
+      typeFilter.innerHTML = `<option value="">ทุกชนิด</option>` + allTypes.map(t =>
+        `<option value="${escapeHtml(t)}">${escapeHtml(t)}</option>`
+      ).join('');
+      if (currentFilter && allTypes.includes(currentFilter)) typeFilter.value = currentFilter;
+
+      const targetSelect = selectedType !== undefined ? selectedType : (typeSelect.value || allTypes[0] || '');
+      typeSelect.innerHTML = `<option value="">ไม่ระบุชนิด</option>` + allTypes.map(t =>
+        `<option value="${escapeHtml(t)}">${escapeHtml(t)}</option>`
+      ).join('');
+      typeSelect.value = targetSelect && [...typeSelect.options].some(o => o.value === targetSelect) ? targetSelect : '';
+    }
+
+    function addNewType(rawName) {
+      const name = String(rawName || '').trim();
+      if (!name) return;
+      const customTypes = loadCustomTypes();
+      if (!customTypes.includes(name) && !DEFAULT_TYPES.includes(name)) {
+        customTypes.push(name);
+        saveCustomTypes(customTypes);
+      }
+      syncTypeOptions(name);
+      typeSelect.value = name;
+      newTypeInput.value = '';
+      addTypeRow.classList.add('hidden');
+      setModalStatus(`เพิ่มชนิด "${name}" แล้ว`, 'ok');
+    }
+
+    toggleAddTypeBtn.addEventListener('click', () => {
+      addTypeRow.classList.toggle('hidden');
+      if (!addTypeRow.classList.contains('hidden')) setTimeout(() => newTypeInput.focus(), 20);
+    });
+    saveTypeBtn.addEventListener('click', () => addNewType(newTypeInput.value));
+    newTypeInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        addNewType(newTypeInput.value);
+      }
+    });
 
     function setStatus(text, type = 'idle') {
       const msg = String(text || '').trim();
@@ -407,6 +491,9 @@
       saveBtn.textContent = 'บันทึกข้อมูล';
       cancelEditBtn.classList.add('hidden');
       itemForm.reset();
+      addTypeRow.classList.add('hidden');
+      newTypeInput.value = '';
+      syncTypeOptions('');
       setAttachments([]);
       setModalStatus('');
     }
@@ -438,9 +525,12 @@
 
     function renderTable() {
       const q = (searchInput.value || '').trim().toLowerCase();
-      const filtered = (Array.isArray(items) ? items : []).filter(i =>
-        [i?.barcode, i?.name, i?.note].some(v => String(v || '').toLowerCase().includes(q))
-      );
+      const selectedType = typeFilter.value;
+      const filtered = (Array.isArray(items) ? items : []).filter(i => {
+        const matchType = !selectedType || String(i?.type || '').trim() === selectedType;
+        const matchQuery = [i?.barcode, i?.name, i?.type, i?.note].some(v => String(v || '').toLowerCase().includes(q));
+        return matchType && matchQuery;
+      });
       totalCount.textContent = `ทั้งหมด: ${filtered.length}`;
       tableBody.innerHTML = filtered.map((i, idx) => {
         const rowNum = i?.row || (idx + 2);
@@ -448,10 +538,14 @@
         const imgCell = imgs.length
           ? `<div class="flex gap-1">${imgs.map(src => `<button type="button" class="row-img-btn shrink-0 rounded overflow-hidden border border-[#2f4258]" data-src="${escapeHtml(src)}"><img src="${escapeHtml(src)}" alt="รูป" class="h-10 w-10 object-cover" /></button>`).join('')}</div>`
           : `<span class="text-xs text-slate-500">-</span>`;
+        const typeBadge = i?.type
+          ? `<span class="inline-block rounded-full bg-[#22334a] border border-[#2f4258] px-2.5 py-0.5 text-xs text-sky-200">${escapeHtml(i.type)}</span>`
+          : `<span class="text-xs text-slate-500">-</span>`;
         return `
           <tr class="border-b" data-row="${rowNum}">
             <td class="p-2">${escapeHtml(i?.barcode)}</td>
             <td class="p-2">${escapeHtml(i?.name)}</td>
+            <td class="p-2">${typeBadge}</td>
             <td class="p-2">${imgCell}</td>
             <td class="p-2">${escapeHtml(i?.note)}</td>
             <td class="p-2 text-right">
@@ -629,6 +723,9 @@
       barcodeInput.value = item.barcode || '';
       nameInput.value = item.name || '';
       noteInput.value = item.note || '';
+      addTypeRow.classList.add('hidden');
+      newTypeInput.value = '';
+      syncTypeOptions(item.type || '');
       const names = String(item.imageName || '').split('|');
       setAttachments(getRowImages(item).map((data, n) => ({ data, name: names[n] || '' })));
       formTitle.textContent = `แก้ไขรายการ (แถวที่ ${rowNum})`;
@@ -667,6 +764,7 @@
 
       closeFloatingMenu();
       items = items.filter((x, idx) => (x?.row || (idx + 2)) !== rowNum);
+      syncTypeOptions();
       renderTable();
       if (editingRow === rowNum) closeForm();
       setStatus('กำลังลบ...', 'busy');
@@ -702,6 +800,7 @@
       try {
         const data = await loadDataJsonp();
         items = Array.isArray(data) ? data : (Array.isArray(data?.data) ? data.data : []);
+        syncTypeOptions();
         renderTable();
         setStatus('', 'idle');
       } catch (err) {
@@ -714,11 +813,22 @@
       saveBtn.disabled = true;
       const isEdit = Boolean(editingRow);
       const targetRow = editingRow;
+      const pendingNewType = newTypeInput.value.trim();
+      const selectedType = pendingNewType || typeSelect.value.trim();
+      if (pendingNewType) {
+        const customTypes = loadCustomTypes();
+        if (!customTypes.includes(pendingNewType) && !DEFAULT_TYPES.includes(pendingNewType)) {
+          customTypes.push(pendingNewType);
+          saveCustomTypes(customTypes);
+        }
+      }
+
       const payload = {
         action: isEdit ? 'update' : 'create',
         row: targetRow || undefined,
         barcode: barcodeInput.value.trim(),
         name: nameInput.value.trim(),
+        type: selectedType,
         note: noteInput.value.trim(),
         images: attached.map(a => a.data),
         imageName: attached.map(a => a.name).join('|')
@@ -740,6 +850,7 @@
           const nextRow = items.reduce((max, x, i) => Math.max(max, x?.row || (i + 2)), 1) + 1;
           items.push({ row: nextRow, ...payload });
         }
+        syncTypeOptions(selectedType);
         renderTable();
         closeForm();
         setStatus(isEdit ? 'อัปเดตแล้ว' : 'บันทึกแล้ว', 'ok');
@@ -753,6 +864,7 @@
 
     $('refreshBtn').addEventListener('click', loadData);
     searchInput.addEventListener('input', renderTable);
+    typeFilter.addEventListener('change', renderTable);
 
     // GIF ตกแต่งเล่นๆ ไม่บันทึก รีเฟรชแล้วหาย
     const gifDecor = $('gifDecor'), gifInput = $('gifInput'), gifPlaceholder = $('gifPlaceholder');
@@ -812,6 +924,7 @@
       reader.readAsDataURL(file);
     });
 
+    syncTypeOptions();
     renderTable();
     loadData();
   </script>
