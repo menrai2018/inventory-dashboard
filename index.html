@@ -86,7 +86,14 @@
 <body class="min-h-screen p-4">
   <div class="max-w-4xl mx-auto space-y-4">
     <div class="flex items-center justify-between gap-2">
-      <h1 class="text-xl font-bold">Dashboard รายการอุปกรณ์</h1>
+      <div class="flex items-center gap-3 min-w-0">
+        <h1 class="text-xl font-bold">Dashboard รายการอุปกรณ์</h1>
+        <label for="gifInput" title="กดเพื่อใส่หรือเปลี่ยนรูป" class="h-12 w-12 shrink-0 cursor-pointer rounded-lg flex items-center justify-center overflow-hidden">
+          <span id="gifPlaceholder" class="h-full w-full flex items-center justify-center border border-dashed border-sky-400/60 rounded-lg text-2xl text-sky-300">+</span>
+          <img id="gifDecor" alt="" class="hidden h-full w-full object-contain" />
+        </label>
+        <input id="gifInput" type="file" accept="image/*" class="hidden" />
+      </div>
       <div class="flex items-center gap-2">
         <span id="totalCount" class="bg-sky-400 text-slate-900 font-semibold text-sm px-3 py-1 rounded-full">ทั้งหมด: 0</span>
         <button id="openFormBtn" type="button" aria-expanded="false" aria-label="เพิ่มรายการ"
@@ -698,6 +705,34 @@
 
     $('refreshBtn').addEventListener('click', loadData);
     searchInput.addEventListener('input', renderTable);
+
+    // GIF ตกแต่ง: ใช้ไฟล์ที่เลือกไว้ในเครื่องนี้ ถ้าไม่มีใช้ decor.gif ที่อยู่โฟลเดอร์เดียวกับเว็บ
+    const gifDecor = $('gifDecor'), gifInput = $('gifInput'), gifPlaceholder = $('gifPlaceholder');
+    gifDecor.addEventListener('load', () => {
+      gifDecor.classList.remove('hidden');
+      gifPlaceholder.classList.add('hidden');
+    });
+    gifDecor.addEventListener('error', () => {
+      gifDecor.classList.add('hidden');
+      gifPlaceholder.classList.remove('hidden');
+    });
+    let savedGif = null;
+    try { savedGif = localStorage.getItem('decorGif'); } catch (_) {}
+    gifDecor.src = savedGif || 'decor.gif';
+
+    gifInput.addEventListener('change', () => {
+      const file = gifInput.files[0];
+      gifInput.value = '';
+      if (!file) return;
+      if (file.size > 2 * 1024 * 1024) { setStatus('ไฟล์รูปต้องไม่เกิน 2 MB', 'err'); return; }
+      const reader = new FileReader();
+      reader.onload = () => {
+        gifDecor.src = reader.result;
+        try { localStorage.setItem('decorGif', reader.result); }
+        catch (_) { setStatus('แสดง GIF ได้ แต่จำไว้ในเครื่องไม่ได้', 'err'); }
+      };
+      reader.readAsDataURL(file);
+    });
 
     renderTable();
     loadData();
