@@ -102,14 +102,15 @@
     </div>
 
     <div id="gifPanel" class="hidden panel rounded-xl p-3 space-y-2">
-      <div class="flex gap-2">
-        <input id="gifUrl" type="text" placeholder="วางลิงก์ GIF เช่น https://.../cat.gif" class="flex-1 min-w-0 border rounded-lg px-3 py-2 text-sm" />
+      <div class="grid grid-cols-2 gap-2 text-sm">
+        <label for="gifInput" class="cursor-pointer text-center rounded-lg bg-[#2f4258] px-3 py-2 hover:brightness-125">🖼️ รูปจากเครื่อง</label>
+        <button id="gifLinkChoiceBtn" type="button" class="rounded-lg bg-[#2f4258] px-3 py-2">🔗 จาก URL</button>
+      </div>
+      <div id="gifUrlRow" class="hidden flex gap-2">
+        <input id="gifUrl" type="text" placeholder="วางลิงก์ https://.../cat.gif" class="flex-1 min-w-0 border rounded-lg px-3 py-2 text-sm" />
         <button id="gifUrlBtn" type="button" class="bg-sky-400 text-slate-900 font-semibold px-3 py-2 rounded-lg text-sm">ใช้ลิงก์</button>
       </div>
-      <div class="flex gap-3 text-xs">
-        <label for="gifInput" class="cursor-pointer text-sky-300 hover:underline">เลือกไฟล์จากเครื่อง</label>
-        <button id="gifRemoveBtn" type="button" class="text-rose-300 hover:underline">ลบรูป</button>
-      </div>
+      <button id="gifRemoveBtn" type="button" class="text-xs text-rose-300 hover:underline">ลบรูป</button>
     </div>
 
     <div id="statusMsg" class="hidden status-badge status-idle" role="status">
@@ -717,7 +718,7 @@
     $('refreshBtn').addEventListener('click', loadData);
     searchInput.addEventListener('input', renderTable);
 
-    // GIF ตกแต่ง: ใช้ไฟล์ที่เลือกไว้ในเครื่องนี้ ถ้าไม่มีใช้ decor.gif ที่อยู่โฟลเดอร์เดียวกับเว็บ
+    // GIF ตกแต่งเล่นๆ ไม่บันทึก รีเฟรชแล้วหาย
     const gifDecor = $('gifDecor'), gifInput = $('gifInput'), gifPlaceholder = $('gifPlaceholder');
     gifDecor.addEventListener('load', () => {
       gifDecor.classList.remove('hidden');
@@ -727,20 +728,22 @@
       gifDecor.classList.add('hidden');
       gifPlaceholder.classList.remove('hidden');
     });
-    let savedGif = null;
-    try { savedGif = localStorage.getItem('decorGif'); } catch (_) {}
-    gifDecor.src = savedGif || 'decor.gif';
 
     const gifPanel = $('gifPanel'), gifUrl = $('gifUrl');
 
     function saveGif(src) {
       gifDecor.src = src;
-      try { localStorage.setItem('decorGif', src); }
-      catch (_) { setStatus('แสดงรูปได้ แต่จำไว้ในเครื่องไม่ได้', 'err'); }
       gifPanel.classList.add('hidden');
     }
 
-    $('gifSlot').addEventListener('click', () => gifPanel.classList.toggle('hidden'));
+    $('gifSlot').addEventListener('click', () => {
+      $('gifUrlRow').classList.add('hidden');
+      gifPanel.classList.toggle('hidden');
+    });
+    $('gifLinkChoiceBtn').addEventListener('click', () => {
+      $('gifUrlRow').classList.remove('hidden');
+      gifUrl.focus();
+    });
 
     function useGifLink() {
       const url = gifUrl.value.trim();
@@ -754,7 +757,6 @@
     gifUrl.addEventListener('keydown', (e) => { if (e.key === 'Enter') useGifLink(); });
 
     $('gifRemoveBtn').addEventListener('click', () => {
-      try { localStorage.removeItem('decorGif'); } catch (_) {}
       gifDecor.removeAttribute('src');
       gifDecor.classList.add('hidden');
       gifPlaceholder.classList.remove('hidden');
