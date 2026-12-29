@@ -143,13 +143,16 @@
     }
     function renderSelect() {
       const q = ($('pickerSearch').value || '').trim().toLowerCase();
-      const filtered = stock.filter(i => [i.barcode, i.name, i.type, i.note].some(v => String(v || '').toLowerCase().includes(q)));
+      const filtered = stock.filter(i =>
+        Number(i?.qty || 0) > 0 &&
+        [i.barcode, i.name, i.type, i.note].some(v => String(v || '').toLowerCase().includes(q))
+      );
       const prev = $('itemSelect').value;
       $('itemSelect').innerHTML = filtered.length
         ? filtered.map(i => `<option value="${escapeHtml(i.row)}">แถว ${escapeHtml(i.row)} · ${escapeHtml(i.barcode)} — ${escapeHtml(i.name)} (${escapeHtml(i.type || '-')}) [คงเหลือ ${Number(i.qty || 0)}]</option>`).join('')
-        : `<option value="" disabled>ไม่พบรายการที่ค้นหา</option>`;
+        : `<option value="" disabled>ไม่มีรายการที่มียอดคงเหลือ</option>`;
 
-      const matchedByRow = isLockedToRow ? stock.find(i => Number(i.row) === preselectedRow) : null;
+      const matchedByRow = isLockedToRow ? filtered.find(i => Number(i.row) === preselectedRow) : null;
       const matchedPre = filtered.find(i =>
         preselectedBarcode &&
         String(i.barcode || '').trim().toLowerCase() === preselectedBarcode &&
@@ -160,6 +163,7 @@
       else if (matchedPre) $('itemSelect').value = String(matchedPre.row);
       else if (filtered.some(i => String(i.row) === prev)) $('itemSelect').value = prev;
       else if (filtered[0]) $('itemSelect').value = String(filtered[0].row);
+      else $('itemSelect').value = '';
       syncSelectedCard();
     }
     function loadRecent() {
@@ -177,7 +181,7 @@
       try {
         const data = await jsonp(API_URL);
         stock = Array.isArray(data) ? data : [];
-        if (isLockedToRow && !stock.some(i => Number(i.row) === preselectedRow)) {
+        if (isLockedToRow && !stock.some(i => Number(i.row) === preselectedRow && Number(i.qty || 0) > 0)) {
           isLockedToRow = false;
         }
         renderSelect();
@@ -200,7 +204,7 @@
       const item = getSelectedItem(), borrower = $('borrower').value.trim(), qty = Math.floor(Number($('withdrawQty').value || 0)), note = $('withdrawNote').value.trim();
       if (!item || !borrower || qty < 1) return;
       const available = Number(item.qty || 0);
-      if (qty > available) { showBanner(`จำนวนเบิกเกินคงเหลือ (คงเหลือ ${available} ชิ้น)`, 'err'); return; }
+      if (available <= 0 || qty > available) { showBanner(`จำนวนเบิกเกินคงเหลือ (คงเหลือ ${available} ชิ้น)`, 'err'); return; }
       $('submitBtn').disabled = true; showBanner('กำลังบันทึกการเบิก...', 'info');
       try {
         await fetch(API_URL, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'checkout', row: item.row, barcode: item.barcode, name: item.name, type: item.type, qty, borrower, note }) });
