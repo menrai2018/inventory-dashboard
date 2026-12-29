@@ -210,7 +210,6 @@
     </div>
   </div>
 
-  <!-- Modal รายละเอียด -->
   <div id="detailModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="detailTitle">
     <div class="modal-card panel p-5 space-y-4">
       <div class="flex items-start justify-between border-b border-slate-300 pb-3">
@@ -238,6 +237,19 @@
         <div class="p-3">
           <div class="text-[11px] text-slate-500">ชื่ออ้างอิงปัจจุบัน</div>
           <div id="detailName" class="font-medium text-slate-800 mt-0.5 break-words">-</div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 border border-slate-300 rounded-lg overflow-hidden divide-y sm:divide-y-0 sm:divide-x divide-slate-300 text-sm bg-white">
+        <div class="p-3">
+          <div class="text-[11px] text-slate-500">รับเข้าล่าสุด</div>
+          <div id="detailLastIn" class="font-semibold text-emerald-700 mt-0.5 num-col">-</div>
+          <div id="detailLastInMeta" class="text-[11px] text-slate-500 mt-0.5"></div>
+        </div>
+        <div class="p-3">
+          <div class="text-[11px] text-slate-500">เบิกล่าสุด</div>
+          <div id="detailLastOut" class="font-semibold text-rose-700 mt-0.5 num-col">-</div>
+          <div id="detailLastOutMeta" class="text-[11px] text-slate-500 mt-0.5"></div>
         </div>
       </div>
 
@@ -282,11 +294,13 @@
     </div>
   </div>
 
-  <!-- Modal เพิ่ม/แก้ไข -->
   <div id="formModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="formTitle">
     <div class="modal-card panel p-5 space-y-4">
-      <div class="flex items-center justify-between border-b border-slate-200 pb-3">
-        <h2 id="formTitle" class="text-base font-semibold text-sky-700">เพิ่มรายการอุปกรณ์</h2>
+      <div class="flex items-start justify-between gap-3 border-b border-slate-200 pb-3">
+        <div>
+          <h2 id="formTitle" class="text-base font-semibold text-sky-700">เพิ่มรายการอุปกรณ์</h2>
+          <p id="formTargetInfo" class="hidden text-xs text-slate-600 mt-1"></p>
+        </div>
         <button id="closeFormBtn" type="button" aria-label="ปิดหน้าต่าง" class="text-sm text-slate-500 hover:text-slate-900 px-2 py-1 rounded">✕</button>
       </div>
 
@@ -369,6 +383,8 @@
     const HISTORY_STORAGE_KEY = 'dashboard_device_history_v1';
 
     let items = [];
+    let serverInLogs = [];
+    let serverOutLogs = [];
     let editingRow = null;
     let detailRowNum = null;
     let activeMenuRow = null;
@@ -385,7 +401,7 @@
     const typeFilter = $('typeFilter'), typeSelect = $('typeSelect'), customTypeChips = $('customTypeChips');
     const toggleAddTypeBtn = $('toggleAddTypeBtn'), addTypeRow = $('addTypeRow'), newTypeInput = $('newTypeInput'), saveTypeBtn = $('saveTypeBtn');
     const openFormBtn = $('openFormBtn'), closeFormBtn = $('closeFormBtn');
-    const formModal = $('formModal'), formTitle = $('formTitle'), itemForm = $('itemForm');
+    const formModal = $('formModal'), formTitle = $('formTitle'), formTargetInfo = $('formTargetInfo'), itemForm = $('itemForm');
     const detailModal = $('detailModal'), closeDetailBtn = $('closeDetailBtn'), detailCloseActionBtn = $('detailCloseActionBtn'), detailEditBtn = $('detailEditBtn');
     const barcodeInput = $('barcode'), nameInput = $('name'), qtyInput = $('qty'), noteInput = $('note');
     const imageInput = $('imageInput'), imageNameEl = $('imageName'), clearImageBtn = $('clearImageBtn');
@@ -534,6 +550,7 @@
       const totalQty = normalizeQty(item.qty, 1);
       const curName = String(item.name || '').trim();
       const curType = String(item.type || '').trim();
+      const targetBarcode = normalizeBarcode(item.barcode);
 
       $('detailTitle').textContent = curName || 'รายละเอียดอุปกรณ์';
       $('detailSubtitle').textContent = `แถวที่ ${rowNum} ในชีต "ปัจจุบัน"`;
@@ -544,9 +561,28 @@
       $('detailNote').textContent = item.note || '-';
 
       const historyMap = loadHistoryMap();
-      const allHistory = Array.isArray(historyMap[normalizeBarcode(item.barcode)]) ? historyMap[normalizeBarcode(item.barcode)] : [];
+      const allHistory = Array.isArray(historyMap[targetBarcode]) ? historyMap[targetBarcode] : [];
       const history = allHistory.filter(h => normalizeKey(h.type) === normalizeKey(curType));
       const historySum = history.reduce((s, h) => s + normalizeQty(h.qty, 1), 0);
+
+      const localLastIn = history[0] ? { label: history[0].at || '-', meta: `+${normalizeQty(history[0].qty, 1)} ชิ้น · ${history[0].name || '-'}` } : null;
+      const sheetIn = serverInLogs.find(r => normalizeBarcode(r.barcode) === targetBarcode);
+      const sheetLastIn = sheetIn ? { label: `${sheetIn.date} ${sheetIn.time}`.trim(), meta: `+${sheetIn.qty} ชิ้น${sheetIn.note ? ' · ' + sheetIn.note : ''}` } : null;
+      const lastIn = sheetLastIn || localLastIn;
+      $('detailLastIn').textContent = lastIn ? lastIn.label : 'ไม่มีข้อมูล';
+      $('detailLastInMeta').textContent = lastIn ? lastIn.meta : '';
+
+      let localWithdraw = [];
+      try {
+        const rawW = JSON.parse(localStorage.getItem('dashboard_withdraw_recent_v1') || '[]');
+        localWithdraw = Array.isArray(rawW) ? rawW.filter(r => normalizeBarcode(r.barcode) === targetBarcode) : [];
+      } catch {}
+      const localLastOut = localWithdraw[0] ? { label: localWithdraw[0].at || '-', meta: `-${normalizeQty(localWithdraw[0].qty, 1)} ชิ้น · ผู้เบิก: ${localWithdraw[0].borrower || '-'}` } : null;
+      const sheetOut = serverOutLogs.find(r => normalizeBarcode(r.barcode) === targetBarcode && (!curType || !r.type || normalizeKey(r.type) === normalizeKey(curType)));
+      const sheetLastOut = sheetOut ? { label: `${sheetOut.date} ${sheetOut.time}`.trim(), meta: `-${sheetOut.qty} ชิ้น · ผู้เบิก: ${sheetOut.borrower || '-'}` } : null;
+      const lastOut = sheetLastOut || localLastOut;
+      $('detailLastOut').textContent = lastOut ? lastOut.label : 'ไม่มีข้อมูล';
+      $('detailLastOutMeta').textContent = lastOut ? lastOut.meta : '';
 
       const groups = new Map();
       const addGroup = (name, type, qty) => {
@@ -582,7 +618,7 @@
 
       const otherTypesRows = items.filter((x, idx) => {
         const r = x?.row || (idx + 2);
-        return r !== rowNum && normalizeBarcode(x?.barcode) === normalizeBarcode(item.barcode) && normalizeKey(x?.type) !== normalizeKey(curType);
+        return r !== rowNum && normalizeBarcode(x?.barcode) === targetBarcode && normalizeKey(x?.type) !== normalizeKey(curType);
       });
 
       $('detailTypeStatus').textContent = otherTypesRows.length ? 'ตรวจพบชนิดอื่นภายใต้รหัสเดียวกัน' : 'ชนิดสอดคล้องกัน';
@@ -661,7 +697,8 @@
     clearImageBtn.addEventListener('click', () => { setAttachments([]); setModalStatus(''); });
 
     function resetEditMode() {
-      editingRow = null; formTitle.textContent = 'เพิ่มรายการอุปกรณ์'; saveBtn.textContent = 'บันทึกข้อมูล'; cancelEditBtn.classList.add('hidden');
+      editingRow = null; formTitle.textContent = 'เพิ่มรายการอุปกรณ์'; formTargetInfo.classList.add('hidden'); formTargetInfo.textContent = '';
+      saveBtn.textContent = 'บันทึกข้อมูล'; cancelEditBtn.classList.add('hidden');
       itemForm.reset(); qtyInput.value = '1'; addTypeRow.classList.add('hidden'); newTypeInput.value = ''; syncTypeOptions(''); setAttachments([]); setModalStatus('');
     }
     function closeForm() { resetEditMode(); setFormOpen(false); }
@@ -677,7 +714,10 @@
       const names = String(item.imageName || '').split('|'); const ids = Array.isArray(item.driveIds) ? item.driveIds : [];
       const loaded = await Promise.all(ids.map(async (id, n) => { try { return { data: await fetchDriveDataUrl(id), name: names[n] || '', fileId: id }; } catch { return null; } }));
       setAttachments(loaded.filter(x => x && x.data));
-      formTitle.textContent = `แก้ไขรายการ (แถวที่ ${rowNum})`; saveBtn.textContent = 'อัปเดตข้อมูล'; cancelEditBtn.classList.remove('hidden'); setFormOpen(true);
+      formTitle.textContent = `แก้ไขรายการ (แถวที่ ${rowNum})`;
+      formTargetInfo.textContent = `กำลังแก้ไขแถวที่ ${rowNum} · ${item.barcode || '-'} · ${item.name || '-'} · ชนิด: ${item.type || '-'} · คงเหลือ ${normalizeQty(item.qty, 1)} ชิ้น`;
+      formTargetInfo.classList.remove('hidden');
+      saveBtn.textContent = 'อัปเดตข้อมูล'; cancelEditBtn.classList.remove('hidden'); setFormOpen(true);
     }
 
     detailEditBtn.addEventListener('click', async () => { const rowNum = detailRowNum; closeDetail(); if (rowNum) await startEditRow(rowNum); });
@@ -741,11 +781,7 @@
       const rowNum = activeMenuRow; closeFloatingMenu();
       const item = items.find((x, idx) => (x?.row || (idx + 2)) === rowNum);
       if (!item) return;
-      const params = new URLSearchParams({
-        row: String(rowNum),
-        barcode: item.barcode || '',
-        type: item.type || ''
-      });
+      const params = new URLSearchParams({ row: String(rowNum), barcode: item.barcode || '', type: item.type || '' });
       window.location.href = `withdraw.html?${params.toString()}`;
     });
 
@@ -779,8 +815,17 @@
 
     async function loadData() {
       setStatus('กำลังโหลดข้อมูล...', 'busy');
-      try { const data = await jsonp(API_URL); items = Array.isArray(data) ? data : []; syncTypeOptions(); renderTable(); setStatus('', 'idle'); }
-      catch (err) { setStatus('โหลดข้อมูลไม่สำเร็จ: ' + err.message, 'err'); }
+      try {
+        const data = await jsonp(API_URL);
+        if (Array.isArray(data)) {
+          items = data; serverInLogs = []; serverOutLogs = [];
+        } else {
+          items = Array.isArray(data?.items) ? data.items : [];
+          serverInLogs = Array.isArray(data?.inLogs) ? data.inLogs : [];
+          serverOutLogs = Array.isArray(data?.outLogs) ? data.outLogs : [];
+        }
+        syncTypeOptions(); renderTable(); setStatus('', 'idle');
+      } catch (err) { setStatus('โหลดข้อมูลไม่สำเร็จ: ' + err.message, 'err'); }
     }
 
     itemForm.addEventListener('submit', async (e) => {
