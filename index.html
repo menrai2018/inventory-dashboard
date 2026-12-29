@@ -217,9 +217,28 @@
         </div>
       </div>
 
+      <!-- สรุปว่าในกลุ่มนี้มีอะไรบ้าง -->
       <div class="space-y-2">
         <div class="flex items-center justify-between">
-          <h3 class="text-xs font-semibold uppercase tracking-wide text-slate-600">ประวัติการรับเข้าภายใต้รหัสนี้ (แยกชื่อ/ชนิดที่ต่างกัน)</h3>
+          <h3 class="text-xs font-semibold uppercase tracking-wide text-slate-600">ในกลุ่มนี้มีอะไรบ้าง (แยกตามชื่อ + ชนิด)</h3>
+          <span id="detailGroupCount" class="text-xs text-slate-500">0 กลุ่ม</span>
+        </div>
+        <div id="detailGroupBreakdown" class="space-y-1.5 rounded-xl border border-slate-200 bg-slate-50/70 p-2.5 text-xs"></div>
+      </div>
+
+      <!-- ตรวจแยกเป็นชนิด -->
+      <div class="space-y-2">
+        <div class="flex items-center justify-between">
+          <h3 class="text-xs font-semibold uppercase tracking-wide text-slate-600">ตรวจสอบแยกตามชนิด</h3>
+          <span id="detailTypeStatus" class="text-xs font-medium text-slate-500">-</span>
+        </div>
+        <div id="detailTypeBreakdown" class="flex flex-wrap gap-1.5"></div>
+      </div>
+
+      <!-- ประวัติการรับเข้า -->
+      <div class="space-y-2">
+        <div class="flex items-center justify-between">
+          <h3 class="text-xs font-semibold uppercase tracking-wide text-slate-600">ประวัติการรับเข้าภายใต้รหัสนี้</h3>
           <span id="detailHistoryCount" class="text-xs text-slate-500">0 รายการ</span>
         </div>
         <div id="detailHistoryList" class="space-y-1.5 max-h-48 overflow-y-auto rounded-xl border border-slate-200 bg-slate-50/70 p-2.5 text-xs"></div>
@@ -388,6 +407,9 @@
       return dataUrl;
     }
 
+    function normalizeKey(val) {
+      return String(val || '').trim().toLowerCase();
+    }
     function loadHistoryMap() {
       try {
         const raw = JSON.parse(localStorage.getItem(HISTORY_STORAGE_KEY) || '{}');
@@ -410,7 +432,7 @@
         merged: Boolean(entry.merged),
         at: new Date().toLocaleString('th-TH')
       });
-      map[key] = list.slice(0, 30);
+      map[key] = list.slice(0, 50);
       saveHistoryMap(map);
     }
 
@@ -504,358 +526,77 @@
       const item = items.find((x, idx) => (x?.row || (idx + 2)) === rowNum);
       if (!item) return;
       detailRowNum = rowNum;
-      $('detailTitle').textContent = item.name || 'รายละเอียดอุปกรณ์';
+
+      const totalQty = normalizeQty(item.qty, 1);
+      const curName = String(item.name || '').trim();
+      const curType = String(item.type || '').trim();
+
+      $('detailTitle').textContent = curName || 'รายละเอียดอุปกรณ์';
       $('detailSubtitle').textContent = `แถวที่ ${rowNum} ในชีต "ปัจจุบัน"`;
       $('detailBarcode').textContent = item.barcode || '-';
-      $('detailQty').textContent = `${normalizeQty(item.qty, 1)} ชิ้น`;
-      $('detailName').textContent = item.name || '-';
-      $('detailType').textContent = item.type || 'ไม่ระบุชนิด';
+      $('detailQty').textContent = `${totalQty} ชิ้น`;
+      $('detailName').textContent = curName || '-';
+      $('detailType').textContent = curType || 'ไม่ระบุชนิด';
       $('detailNote').textContent = item.note || '-';
 
       const historyMap = loadHistoryMap();
-      const history = historyMap[normalizeBarcode(item.barcode)] || [];
-      $('detailHistoryCount').textContent = `${history.length} รายการ`;
-      $('detailHistoryList').innerHTML = history.length
-        ? history.map(h => {
-            const diffName = h.name && item.name && h.name.trim() !== item.name.trim();
-            const diffType = h.type && item.type && h.type.trim() !== item.type.trim();
-            const badge = (diffName || diffType)
-              ? `<span class="ml-1.5 rounded bg-amber-100 text-amber-800 px-1.5 py-0.5 text-[10px] font-semibold">ต่างจากปัจจุบัน</span>`
-              : '';
-            return `<div class="rounded-lg bg-white border border-slate-200 px-2.5 py-1.5 flex flex-wrap items-center justify-between gap-2">
-              <div class="min-w-0">
-                <span class="font-medium text-slate-900">${escapeHtml(h.name || '-')}</span>
-                <span class="text-slate-500">• ${escapeHtml(h.type || 'ไม่ระบุชนิด')}</span>
-                ${badge}
-                ${h.note ? `<div class="text-slate-500 truncate">${escapeHtml(h.note)}</div>` : ''}
-              </div>
-              <div class="text-right shrink-0">
-                <span class="font-semibold text-emerald-700">+${normalizeQty(h.qty, 1)}</span>
-                <div class="text-[10px] text-slate-400">${escapeHtml(h.at || '')}</div>
-              </div>
-            </div>`;
-          }).join('')
-        : `<div class="text-slate-400 py-2 text-center">ยังไม่มีประวัติการรับเข้าแยกย่อยในเครื่องนี้ (หากมีข้อมูลเก่าในชีต ให้กดแก้ไขเพื่อดู)</div>`;
+      const history = Array.isArray(historyMap[normalizeBarcode(item.barcode)]) ? historyMap[normalizeBarcode(item.barcode)] : [];
+      const historySum = history.reduce((s, h) => s + normalizeQty(h.qty, 1), 0);
 
-      const ids = Array.isArray(item.driveIds) ? item.driveIds : [];
-      const imgWrap = $('detailImages');
-      if (!ids.length) {
-        imgWrap.innerHTML = `<span class="text-xs text-slate-400">ไม่มีรูปภาพ</span>`;
-      } else {
-        imgWrap.innerHTML = ids.map((id, n) => `
-          <button type="button" class="row-img-btn rounded-lg border border-slate-300 bg-slate-950 p-1 overflow-hidden" data-file-id="${escapeHtml(id)}">
-            <img id="detailImg_${n}" referrerpolicy="no-referrer" alt="รูปที่ ${n + 1}" class="h-24 w-24 object-contain rounded" />
-          </button>`).join('');
-        ids.forEach(async (id, n) => {
-          try {
-            const src = await fetchDriveDataUrl(id);
-            const el = $('detailImg_' + n);
-            if (el && src) el.src = src;
-          } catch {}
-        });
-      }
-      setDetailOpen(true);
-    }
-
-    function setAttachments(list = []) {
-      attached = list.slice(0, MAX_IMAGES);
-      imageInput.value = '';
-      imagePreviewWrap.classList.toggle('hidden', !attached.length);
-      clearImageBtn.classList.toggle('hidden', !attached.length);
-      imageNameEl.textContent = attached.length ? `แนบแล้ว ${attached.length}/${MAX_IMAGES} รูป` : 'ยังไม่ได้แนบรูป';
-      imagePreviewWrap.innerHTML = attached.map((img, n) => `
-        <div class="relative">
-          <button type="button" class="row-img-btn block" data-src="${escapeHtml(img.data)}" data-file-id="${escapeHtml(img.fileId || '')}">
-            <img src="${escapeHtml(img.data)}" referrerpolicy="no-referrer" alt="รูปที่ ${n + 1}" class="h-28 w-28 rounded-lg object-contain border border-slate-300 bg-slate-950" />
-          </button>
-          <button type="button" data-remove="${n}" class="absolute -top-2 -right-2 h-6 w-6 rounded-full bg-rose-600 text-white text-xs">✕</button>
-        </div>`).join('');
-    }
-    imagePreviewWrap.addEventListener('click', (e) => { const b = e.target.closest('[data-remove]'); if (b) setAttachments(attached.filter((_, n) => n !== Number(b.dataset.remove))); });
-
-    function readOriginalFile(file) {
-      return new Promise((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onerror = () => reject(new Error('อ่านไฟล์รูปไม่สำเร็จ'));
-        reader.onload = () => resolve(reader.result);
-        reader.readAsDataURL(file);
-      });
-    }
-    async function addFiles(files) {
-      if (!files.length) return;
-      const room = MAX_IMAGES - attached.length;
-      try {
-        saveBtn.disabled = true; setModalStatus('กำลังเตรียมรูปภาพ...', 'busy');
-        const added = [];
-        for (const file of files.slice(0, room)) added.push({ data: await readOriginalFile(file), name: file.name, fileId: '' });
-        setAttachments([...attached, ...added]);
-        setModalStatus(files.length > room ? 'แนบได้สูงสุด 3 รูป' : '', files.length > room ? 'err' : 'idle');
-      } catch (err) { setModalStatus(err.message, 'err'); } finally { saveBtn.disabled = false; }
-    }
-
-    const cameraInput = $('cameraInput'), cameraModal = $('cameraModal'), cameraVideo = $('cameraVideo');
-    let cameraStream = null, cameraRequest = 0;
-    [imageInput, cameraInput].forEach(input => input.addEventListener('change', async () => { const f = [...input.files]; input.value = ''; await addFiles(f); }));
-    function closeCamera() { cameraRequest++; cameraStream?.getTracks().forEach(t => t.stop()); cameraStream = null; cameraVideo.srcObject = null; cameraModal.classList.add('hidden'); }
-    $('cameraBtn').addEventListener('click', async () => {
-      if (attached.length >= MAX_IMAGES) { setModalStatus('แนบครบ 3 รูปแล้ว', 'err'); return; }
-      if (!navigator.mediaDevices?.getUserMedia) { cameraInput.click(); return; }
-      const req = ++cameraRequest; cameraModal.classList.remove('hidden');
-      try {
-        const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', width: { ideal: 1920 } }, audio: false });
-        if (req !== cameraRequest) { stream.getTracks().forEach(t => t.stop()); return; }
-        cameraStream = stream; cameraVideo.srcObject = stream;
-      } catch { closeCamera(); setModalStatus('เปิดกล้องไม่ได้', 'err'); }
-    });
-    $('shutterBtn').addEventListener('click', () => {
-      if (!cameraVideo.videoWidth) return;
-      const c = document.createElement('canvas'); c.width = cameraVideo.videoWidth; c.height = cameraVideo.videoHeight;
-      c.getContext('2d').drawImage(cameraVideo, 0, 0); closeCamera();
-      c.toBlob(b => addFiles([new File([b], `photo-${Date.now()}.jpg`, { type: 'image/jpeg' })]), 'image/jpeg', 1.0);
-    });
-    $('closeCameraBtn').addEventListener('click', closeCamera);
-    clearImageBtn.addEventListener('click', () => { setAttachments([]); setModalStatus(''); });
-
-    function resetEditMode() {
-      editingRow = null; formTitle.textContent = 'เพิ่มรายการอุปกรณ์'; saveBtn.textContent = 'บันทึกข้อมูล'; cancelEditBtn.classList.add('hidden');
-      itemForm.reset(); qtyInput.value = '1'; addTypeRow.classList.add('hidden'); newTypeInput.value = ''; syncTypeOptions(''); setAttachments([]); setModalStatus('');
-    }
-    function closeForm() { resetEditMode(); setFormOpen(false); }
-    openFormBtn.addEventListener('click', () => { resetEditMode(); setFormOpen(true); });
-    closeFormBtn.addEventListener('click', closeForm);
-    formModal.addEventListener('click', (e) => { if (e.target === formModal) closeForm(); });
-    cancelEditBtn.addEventListener('click', () => { closeForm(); setStatus('ยกเลิกการแก้ไขแล้ว', 'idle'); });
-
-    async function startEditRow(rowNum) {
-      const item = items.find((x, idx) => (x?.row || (idx + 2)) === rowNum); if (!item) return;
-      editingRow = rowNum; barcodeInput.value = item.barcode || ''; nameInput.value = item.name || ''; qtyInput.value = String(normalizeQty(item.qty, 1)); noteInput.value = item.note || '';
-      syncTypeOptions(item.type || '');
-      const names = String(item.imageName || '').split('|');
-      const ids = Array.isArray(item.driveIds) ? item.driveIds : [];
-      const loaded = await Promise.all(ids.map(async (id, n) => {
-        try { return { data: await fetchDriveDataUrl(id), name: names[n] || '', fileId: id }; }
-        catch { return null; }
-      }));
-      setAttachments(loaded.filter(x => x && x.data));
-      formTitle.textContent = `แก้ไขรายการ (แถวที่ ${rowNum})`; saveBtn.textContent = 'อัปเดตข้อมูล'; cancelEditBtn.classList.remove('hidden'); setFormOpen(true);
-    }
-
-    detailEditBtn.addEventListener('click', async () => {
-      const rowNum = detailRowNum;
-      closeDetail();
-      if (rowNum) await startEditRow(rowNum);
-    });
-
-    function updateSummaryStats(all) {
-      const withImg = all.filter(i => Array.isArray(i?.driveIds) && i.driveIds.length > 0).length;
-      const totalQty = all.reduce((sum, i) => sum + normalizeQty(i?.qty, 1), 0);
-      const uniqueTypes = new Set(all.map(i => String(i?.type || '').trim()).filter(Boolean)).size;
-      statTotal.textContent = all.length;
-      statQty.textContent = totalQty;
-      statWithImg.textContent = withImg;
-      statTypes.textContent = uniqueTypes;
-    }
-
-    function renderTable() {
-      const all = Array.isArray(items) ? items : [];
-      updateSummaryStats(all);
-      const q = (searchInput.value || '').trim().toLowerCase();
-      const selectedType = typeFilter.value;
-      const filtered = all.filter(i => {
-        const matchType = !selectedType || String(i?.type || '').trim() === selectedType;
-        const matchQuery = [i?.barcode, i?.name, i?.type, i?.note, String(i?.qty ?? '')].some(v => String(v || '').toLowerCase().includes(q));
-        return matchType && matchQuery;
-      });
-      totalCount.textContent = `ทั้งหมด: ${filtered.length}`;
-      tableBody.innerHTML = filtered.map((i, idx) => {
-        const rowNum = i?.row || (idx + 2);
-        const qty = normalizeQty(i?.qty, 1);
-        const ids = Array.isArray(i?.driveIds) ? i.driveIds : [];
-        const imgCell = ids.length
-          ? `<div class="flex gap-1">${ids.map((id, n) => `<button type="button" class="row-img-btn shrink-0 rounded border border-sky-500/40 bg-sky-50 px-2 py-1 text-xs font-medium text-sky-700" data-file-id="${escapeHtml(id)}">รูป ${n + 1}</button>`).join('')}</div>`
-          : `<span class="text-xs text-slate-400">-</span>`;
-        const typeBadge = i?.type ? `<span class="inline-block rounded-full bg-slate-100 border border-slate-300 px-2.5 py-0.5 text-xs text-slate-700">${escapeHtml(i.type)}</span>` : `<span class="text-xs text-slate-400">-</span>`;
-        return `<tr class="border-b" data-row="${rowNum}"><td class="p-2">${escapeHtml(i?.barcode)}</td><td class="p-2">${escapeHtml(i?.name)}</td><td class="p-2">${typeBadge}</td><td class="p-2 text-center font-semibold text-emerald-700">${qty}</td><td class="p-2">${imgCell}</td><td class="p-2">${escapeHtml(i?.note)}</td><td class="p-2 text-right"><button type="button" class="row-menu-btn px-2 py-1 rounded hover:bg-slate-200 text-slate-700">⋮</button></td></tr>`;
-      }).join('');
-    }
-
-    function syncDeleteMenuState() {
-      const open = activeMenuRow !== null && deleteReasonOpenRow === activeMenuRow;
-      deleteReasonBox.classList.toggle('hidden', !open); deleteReasonError.classList.add('hidden');
-      floatingDeleteBtn.textContent = 'ลบทิ้ง';
-      floatingDeleteBtn.className = open ? 'w-full rounded px-3 py-1.5 text-left font-semibold bg-rose-600 text-white hover:bg-rose-700' : 'w-full rounded px-3 py-1.5 text-left text-rose-600 hover:bg-rose-50';
-    }
-    function closeFloatingMenu() { activeMenuRow = null; deleteReasonOpenRow = null; deleteReasonInput.value = ''; deleteReasonError.classList.add('hidden'); floatingRowMenu.classList.add('hidden'); syncDeleteMenuState(); }
-
-    document.addEventListener('click', async (e) => {
-      const imgBtn = e.target.closest('.row-img-btn');
-      if (imgBtn) {
-        const fileId = imgBtn.dataset.fileId;
-        if (fileId) {
-          setStatus('กำลังโหลดรูปจาก Drive...', 'busy');
-          try {
-            const src = await fetchDriveDataUrl(fileId);
-            setStatus('');
-            if (src) openLightbox(src);
-            else setStatus('โหลดรูปไม่สำเร็จ: ไม่พบไฟล์', 'err');
-          } catch (err) {
-            setStatus('โหลดรูปไม่สำเร็จ: ' + err.message, 'err');
-          }
-        } else if (imgBtn.dataset.src) {
-          openLightbox(imgBtn.dataset.src);
-        }
-        return;
-      }
-      const menuBtn = e.target.closest('.row-menu-btn');
-      if (menuBtn) {
-        const rowNum = Number(menuBtn.closest('tr[data-row]')?.dataset?.row);
-        if (!rowNum) return;
-        if (activeMenuRow === rowNum && !floatingRowMenu.classList.contains('hidden')) { closeFloatingMenu(); return; }
-        activeMenuRow = rowNum;
-        if (deleteReasonOpenRow !== rowNum) { deleteReasonOpenRow = null; deleteReasonInput.value = ''; }
-        syncDeleteMenuState();
-        const rect = menuBtn.getBoundingClientRect();
-        floatingRowMenu.classList.remove('hidden');
-        const menuW = floatingRowMenu.offsetWidth || 224, menuH = floatingRowMenu.offsetHeight || 130;
-        floatingRowMenu.style.left = Math.max(8, Math.min(window.innerWidth - menuW - 8, rect.right - menuW)) + 'px';
-        floatingRowMenu.style.top = ((window.innerHeight - rect.bottom) < (menuH + 12) ? Math.max(8, rect.top - menuH - 4) : (rect.bottom + 4)) + 'px';
-        return;
-      }
-      if (!e.target.closest('#floatingRowMenu')) closeFloatingMenu();
-    });
-
-    floatingDetailBtn.addEventListener('click', () => {
-      const rowNum = activeMenuRow; closeFloatingMenu(); if (rowNum) openDetailModal(rowNum);
-    });
-
-    let scale = 1, posX = 0, posY = 0, moved = false, pinchGap = 0;
-    const pointers = new Map();
-    function applyZoom() { if (scale <= 1) { scale = 1; posX = 0; posY = 0; } lightboxImg.style.transform = `translate(${posX}px, ${posY}px) scale(${scale})`; lightboxImg.classList.toggle('zoomed', scale > 1); }
-    function zoomAt(clientX, clientY, next) {
-      next = Math.min(5, Math.max(1, next));
-      const box = $('zoomBox').getBoundingClientRect();
-      const px = clientX - box.left - box.width / 2, py = clientY - box.top - box.height / 2;
-      posX = px - (px - posX) * next / scale; posY = py - (py - posY) * next / scale; scale = next; applyZoom();
-    }
-    function openLightbox(src) {
-      if (!src) return;
-      lightboxImg.style.width = ''; lightboxImg.style.height = '';
-      lightboxImg.onload = () => { lightboxImg.style.width = lightboxImg.naturalWidth + 'px'; lightboxImg.style.height = lightboxImg.naturalHeight + 'px'; };
-      lightboxImg.src = src; scale = 1; applyZoom(); imageLightbox.classList.remove('hidden');
-    }
-    function closeLightbox() { pointers.clear(); imageLightbox.classList.add('hidden'); }
-    lightboxImg.addEventListener('pointerdown', (e) => { e.preventDefault(); lightboxImg.setPointerCapture(e.pointerId); if (!pointers.size) moved = false; pointers.set(e.pointerId, { x: e.clientX, y: e.clientY }); pinchGap = 0; });
-    lightboxImg.addEventListener('pointermove', (e) => {
-      const last = pointers.get(e.pointerId); if (!last) return;
-      const dx = e.clientX - last.x, dy = e.clientY - last.y;
-      if (!moved && Math.hypot(dx, dy) < 5 && pointers.size === 1) return;
-      moved = true; lightboxImg.classList.add('dragging'); pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-      if (pointers.size === 2) { const [p1, p2] = [...pointers.values()]; const gap = Math.hypot(p1.x - p2.x, p1.y - p2.y); if (pinchGap) zoomAt((p1.x + p2.x) / 2, (p1.y + p2.y) / 2, scale * gap / pinchGap); pinchGap = gap; }
-      else if (scale > 1) { posX += dx; posY += dy; applyZoom(); }
-    });
-    function endPointer(e) { if (!pointers.delete(e.pointerId)) return; pinchGap = 0; if (pointers.size) return; lightboxImg.classList.remove('dragging'); if (!moved && e.type === 'pointerup') zoomAt(e.clientX, e.clientY, scale > 1 ? 1 : 2.5); }
-    lightboxImg.addEventListener('pointerup', endPointer); lightboxImg.addEventListener('pointercancel', endPointer);
-    $('zoomBox').addEventListener('wheel', (e) => { e.preventDefault(); zoomAt(e.clientX, e.clientY, scale * (e.deltaY < 0 ? 1.2 : 1 / 1.2)); }, { passive: false });
-    closeLightboxBtn.addEventListener('click', closeLightbox);
-    imageLightbox.addEventListener('click', (e) => { if (e.target === imageLightbox) closeLightbox(); });
-    window.addEventListener('scroll', closeFloatingMenu, true); window.addEventListener('resize', closeFloatingMenu);
-
-    floatingEditBtn.addEventListener('click', async () => {
-      const rowNum = activeMenuRow; closeFloatingMenu(); if (!rowNum) return;
-      await startEditRow(rowNum);
-    });
-
-    floatingDeleteBtn.addEventListener('click', async () => {
-      const rowNum = activeMenuRow; if (!rowNum) return;
-      if (deleteReasonOpenRow !== rowNum) { deleteReasonOpenRow = rowNum; syncDeleteMenuState(); setTimeout(() => deleteReasonInput.focus(), 20); return; }
-      const reason = deleteReasonInput.value.trim();
-      if (!reason) { deleteReasonError.classList.remove('hidden'); deleteReasonInput.focus(); return; }
-      const targetItem = items.find((x, idx) => (x?.row || (idx + 2)) === rowNum);
-      closeFloatingMenu();
-      items = items.filter((x, idx) => (x?.row || (idx + 2)) !== rowNum);
-      syncTypeOptions(); renderTable(); if (editingRow === rowNum) closeForm();
-      setStatus('กำลังลบ...', 'busy');
-      try {
-        await fetch(API_URL, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'delete', row: rowNum, barcode: targetItem?.barcode || '', name: targetItem?.name || '', reason }) });
-        setStatus('ลบทิ้งและบันทึกประวัติแล้ว', 'ok');
-      } catch (err) { setStatus('ลบไม่สำเร็จ: ' + err.message, 'err'); }
-    });
-
-    async function loadData() {
-      setStatus('กำลังโหลดข้อมูล...', 'busy');
-      try {
-        const data = await jsonp(API_URL);
-        items = Array.isArray(data) ? data : [];
-        syncTypeOptions(); renderTable(); setStatus('', 'idle');
-      } catch (err) { setStatus('โหลดข้อมูลไม่สำเร็จ: ' + err.message, 'err'); }
-    }
-
-    itemForm.addEventListener('submit', async (e) => {
-      e.preventDefault(); saveBtn.disabled = true;
-      const isEdit = Boolean(editingRow), targetRow = editingRow;
-      const pendingNewType = newTypeInput.value.trim(), selectedType = pendingNewType || typeSelect.value.trim();
-      if (pendingNewType) { const c = loadCustomTypes(); if (!c.includes(pendingNewType)) { c.push(pendingNewType); saveCustomTypes(c); } }
-
-      const barcodeVal = barcodeInput.value.trim();
-      const nameVal = nameInput.value.trim();
-      const qtyVal = normalizeQty(qtyInput.value, 1);
-      const noteVal = noteInput.value.trim();
-
-      const payload = {
-        action: isEdit ? 'update' : 'create',
-        row: targetRow || undefined,
-        barcode: barcodeVal,
-        name: nameVal,
-        qty: qtyVal,
-        type: selectedType,
-        note: noteVal,
-        images: attached.map(a => a.fileId || a.data),
-        imageName: attached.map(a => a.name).join('|')
+      // 1) สรุปกลุ่มย่อย (ชื่อ + ชนิด)
+      const groups = new Map();
+      const addGroup = (name, type, qty) => {
+        const n = String(name || '-').trim() || '-';
+        const t = String(type || 'ไม่ระบุชนิด').trim() || 'ไม่ระบุชนิด';
+        const key = `${normalizeKey(n)}||${normalizeKey(t)}`;
+        const prev = groups.get(key) || { name: n, type: t, qty: 0 };
+        prev.qty += normalizeQty(qty, 1);
+        groups.set(key, prev);
       };
 
-      setModalStatus(isEdit ? 'กำลังอัปเดต...' : 'กำลังบันทึก...', 'busy');
-      try {
-        await fetch(API_URL, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(payload) });
+      if (history.length) {
+        history.forEach(h => addGroup(h.name, h.type, h.qty));
+        if (totalQty > historySum) addGroup(curName, curType, totalQty - historySum);
+      } else {
+        addGroup(curName, curType, totalQty);
+      }
 
-        if (!isEdit) {
-          const dupIndex = items.findIndex(x => normalizeBarcode(x?.barcode) === normalizeBarcode(barcodeVal));
-          appendBarcodeHistory({ barcode: barcodeVal, name: nameVal, type: selectedType, qty: qtyVal, note: noteVal, merged: dupIndex >= 0 });
-          if (dupIndex >= 0) {
-            items[dupIndex] = {
-              ...items[dupIndex],
-              qty: normalizeQty(items[dupIndex].qty, 1) + qtyVal
-            };
-            syncTypeOptions(); renderTable();
-            closeForm();
-            setStatus(`พบรหัสอุปกรณ์ซ้ำ รวมเข้าแถวเดิมและเพิ่มจำนวน +${qtyVal} แล้ว`, 'ok');
-          } else {
-            closeForm();
-            setStatus('บันทึกแล้ว', 'ok');
-          }
-        } else {
-          closeForm();
-          setStatus('อัปเดตแล้ว', 'ok');
-        }
+      const groupArr = [...groups.values()].sort((a, b) => b.qty - a.qty);
+      $('detailGroupCount').textContent = `${groupArr.length} กลุ่ม`;
+      $('detailGroupBreakdown').innerHTML = groupArr.map(g => {
+        const pct = totalQty > 0 ? Math.min(100, Math.round((g.qty / totalQty) * 100)) : 0;
+        const isCurrent = normalizeKey(g.name) === normalizeKey(curName) && normalizeKey(g.type) === normalizeKey(curType);
+        return `<div class="rounded-lg bg-white border border-slate-200 p-2 space-y-1">
+          <div class="flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <span class="font-semibold text-slate-900">${escapeHtml(g.name)}</span>
+              <span class="text-slate-500">• ${escapeHtml(g.type)}</span>
+              ${isCurrent ? `<span class="ml-1.5 rounded bg-sky-100 text-sky-800 px-1.5 py-0.5 text-[10px] font-semibold">แถวหลัก</span>` : `<span class="ml-1.5 rounded bg-amber-100 text-amber-800 px-1.5 py-0.5 text-[10px] font-semibold">รวมอยู่ในกลุ่ม</span>`}
+            </div>
+            <span class="font-bold text-emerald-700 shrink-0">${g.qty} ชิ้น (${pct}%)</span>
+          </div>
+          <div class="h-1.5 w-full rounded-full bg-slate-100 overflow-hidden">
+            <div class="h-full rounded-full bg-sky-500" style="width:${pct}%"></div>
+          </div>
+        </div>`;
+      }).join('');
 
-        setTimeout(loadData, 2000);
-      } catch (err) { setModalStatus('บันทึกไม่สำเร็จ: ' + err.message, 'err'); } finally { saveBtn.disabled = false; }
-    });
+      // 2) ตรวจแยกเป็นชนิด
+      const typeMap = new Map();
+      groupArr.forEach(g => {
+        const k = normalizeKey(g.type);
+        const prev = typeMap.get(k) || { type: g.type, qty: 0 };
+        prev.qty += g.qty;
+        typeMap.set(k, prev);
+      });
+      const typeArr = [...typeMap.values()];
+      $('detailTypeStatus').textContent = typeArr.length > 1 ? `พบ ${typeArr.length} ชนิดปะปนในรหัสนี้` : 'ชนิดเดียว';
+      $('detailTypeBreakdown').innerHTML = typeArr.map(t => {
+        const mismatch = curType && normalizeKey(t.type) !== normalizeKey(curType);
+        return `<span class="inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium ${mismatch ? 'bg-amber-50 border-amber-300 text-amber-900' : 'bg-emerald-50 border-emerald-300 text-emerald-900'}">
+          <span>${escapeHtml(t.type)}</span>
+          <span class="font-bold">${t.qty} ชิ้น</span>
+        </span>`;
+      }).join('');
 
-    $('refreshBtn').addEventListener('click', loadData);
-    searchInput.addEventListener('input', renderTable);
-    typeFilter.addEventListener('change', renderTable);
-
-    const gifDecor = $('gifDecor'), gifInput = $('gifInput'), gifPlaceholder = $('gifPlaceholder'), gifPanel = $('gifPanel'), gifUrl = $('gifUrl');
-    gifDecor.addEventListener('load', () => { gifDecor.classList.remove('hidden'); gifPlaceholder.classList.add('hidden'); });
-    gifDecor.addEventListener('error', () => { gifDecor.classList.add('hidden'); gifPlaceholder.classList.remove('hidden'); });
-    function saveGif(src) { gifDecor.src = src; gifPanel.classList.add('hidden'); }
-    $('gifSlot').addEventListener('click', () => { $('gifUrlRow').classList.add('hidden'); gifPanel.classList.toggle('hidden'); });
-    $('gifLinkChoiceBtn').addEventListener('click', () => { $('gifUrlRow').classList.remove('hidden'); gifUrl.focus(); });
-    $('gifUrlBtn').addEventListener('click', () => { const u = gifUrl.value.trim(); if (/^https:\/\//i.test(u)) { saveGif(u); gifUrl.value = ''; } });
-    $('gifRemoveBtn').addEventListener('click', () => { gifDecor.removeAttribute('src'); gifDecor.classList.add('hidden'); gifPlaceholder.classList.remove('hidden'); gifPanel.classList.add('hidden'); });
-    gifInput.addEventListener('change', () => { const f = gifInput.files[0]; gifInput.value = ''; if (!f) return; const r = new FileReader(); r.onload = () => saveGif(r.result); r.readAsDataURL(f); });
-
-    syncTypeOptions(); renderTable(); loadData();
-  </script>
-</body>
-</html>
+      // 3)
