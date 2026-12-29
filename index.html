@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Dashboard รายการอุปกรณ์</title>
   <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <style>
     :root {
@@ -105,7 +106,7 @@
   </style>
 </head>
 <body class="min-h-screen p-4">
-  <div class="max-w-5xl mx-auto space-y-4">
+  <div class="max-w-7xl mx-auto space-y-4">
     <div class="flex items-center justify-between gap-2 flex-wrap">
       <div class="flex items-center gap-3 min-w-0">
         <h1 class="text-xl font-bold text-slate-900">Dashboard รายการอุปกรณ์</h1>
@@ -167,6 +168,7 @@
         <select id="typeFilter" aria-label="เลือกดูตามชนิดอุปกรณ์" class="border rounded-lg px-3 py-2 text-sm">
           <option value="">ทุกชนิด</option>
         </select>
+        <button id="exportBtn" type="button" class="bg-emerald-600 text-white font-medium px-3 py-2 rounded-lg text-sm hover:bg-emerald-700">Export Excel</button>
         <button id="refreshBtn" type="button" class="bg-slate-200 text-slate-800 font-medium px-3 py-2 rounded-lg text-sm hover:bg-slate-300">รีเฟรช</button>
       </div>
       <div class="overflow-x-auto">
@@ -179,6 +181,8 @@
               <th class="p-2 text-center">จำนวน</th>
               <th class="p-2">รูปภาพ</th>
               <th class="p-2">หมายเหตุ</th>
+              <th class="p-2 whitespace-nowrap">เวลาที่เพิ่ม</th>
+              <th class="p-2 whitespace-nowrap">เวลาเบิกล่าสุด</th>
               <th class="p-2 w-12 text-right"></th>
             </tr>
           </thead>
@@ -727,9 +731,10 @@
     }
 
     function renderTable() {
-      const all = Array.isArray(items) ? items : []; updateSummaryStats(all);
+      const all = Array.isArray(items) ? items : []; updateSummaryStats(all.filter(i => normalizeQty(i?.qty, 1) > 0));
       const q = (searchInput.value || '').trim().toLowerCase(); const selectedType = typeFilter.value;
       const filtered = all.filter(i => {
+        if (normalizeQty(i?.qty, 1) === 0) return false; // เบิกหมดแล้วไม่ต้องแสดง
         const matchType = !selectedType || String(i?.type || '').trim() === selectedType;
         const matchQuery = [i?.barcode, i?.name, i?.type, i?.note, String(i?.qty ?? '')].some(v => String(v || '').toLowerCase().includes(q));
         return matchType && matchQuery;
@@ -739,7 +744,7 @@
         const rowNum = i?.row || (idx + 2); const qty = normalizeQty(i?.qty, 1); const ids = Array.isArray(i?.driveIds) ? i.driveIds : [];
         const imgCell = ids.length ? `<div class="flex gap-1">${ids.map((id, n) => `<button type="button" class="row-img-btn shrink-0 rounded border border-sky-500/40 bg-sky-50 px-2 py-1 text-xs font-medium text-sky-700" data-file-id="${escapeHtml(id)}">รูป ${n + 1}</button>`).join('')}</div>` : `<span class="text-xs text-slate-400">-</span>`;
         const typeBadge = i?.type ? `<span class="inline-block rounded-full bg-slate-100 border border-slate-300 px-2.5 py-0.5 text-xs text-slate-700">${escapeHtml(i.type)}</span>` : `<span class="text-xs text-slate-400">-</span>`;
-        return `<tr class="border-b" data-row="${rowNum}"><td class="p-2">${escapeHtml(i?.barcode)}</td><td class="p-2">${escapeHtml(i?.name)}</td><td class="p-2">${typeBadge}</td><td class="p-2 text-center font-semibold text-emerald-700 num-col">${qty}</td><td class="p-2">${imgCell}</td><td class="p-2">${escapeHtml(i?.note)}</td><td class="p-2 text-right"><button type="button" class="row-menu-btn px-2 py-1 rounded hover:bg-slate-200 text-slate-700">⋮</button></td></tr>`;
+        return `<tr class="border-b" data-row="${rowNum}"><td class="p-2">${escapeHtml(i?.barcode)}</td><td class="p-2">${escapeHtml(i?.name)}</td><td class="p-2">${typeBadge}</td><td class="p-2 text-center font-semibold text-emerald-700 num-col">${qty}</td><td class="p-2">${imgCell}</td><td class="p-2">${escapeHtml(i?.note)}</td><td class="p-2 text-xs whitespace-nowrap num-col">${escapeHtml(i?.addedAt || '-')}</td><td class="p-2 text-xs whitespace-nowrap num-col">${escapeHtml(i?.lastOutAt || '-')}</td><td class="p-2 text-right"><button type="button" class="row-menu-btn px-2 py-1 rounded hover:bg-slate-200 text-slate-700">⋮</button></td></tr>`;
       }).join('');
     }
 
@@ -856,6 +861,37 @@
     $('gifUrlBtn').addEventListener('click', () => { const u = gifUrl.value.trim(); if (/^https:\/\//i.test(u)) { saveGif(u); gifUrl.value = ''; } });
     $('gifRemoveBtn').addEventListener('click', () => { gifDecor.removeAttribute('src'); gifDecor.classList.add('hidden'); gifPlaceholder.classList.remove('hidden'); gifPanel.classList.add('hidden'); });
     gifInput.addEventListener('change', () => { const f = gifInput.files[0]; gifInput.value = ''; if (!f) return; const r = new FileReader(); r.onload = () => saveGif(r.result); r.readAsDataURL(f); });
+
+    $('exportBtn').addEventListener('click', async () => {
+      const btn = $('exportBtn');
+      if (typeof XLSX === 'undefined') { setStatus('โหลดตัวสร้าง Excel ไม่สำเร็จ ลองรีเฟรชหน้า', 'err'); return; }
+      btn.disabled = true; setStatus('กำลังสร้างรายงาน...', 'busy');
+      try {
+        const [data, report] = await Promise.all([jsonp(API_URL), jsonp(API_URL + '?action=report')]);
+        if (!Array.isArray(data) || !Array.isArray(report?.inLog)) throw new Error('สคริปต์ยังไม่ใช่เวอร์ชันใหม่');
+        const book = XLSX.utils.book_new();
+        const addSheet = (name, rows) => {
+          const sheet = XLSX.utils.aoa_to_sheet(rows.length ? rows : [['ไม่มีข้อมูล']]);
+          sheet['!cols'] = (rows[0] || ['']).map(() => ({ wch: 20 }));
+          XLSX.utils.book_append_sheet(book, sheet, name);
+        };
+        addSheet('สต็อกปัจจุบัน', [
+          ['รหัสอุปกรณ์', 'ชื่อ', 'ชนิด', 'จำนวน', 'หมายเหตุ', 'เวลาที่เพิ่ม', 'เวลาเบิกล่าสุด'],
+          ...data.map(i => [i.barcode, i.name, i.type, normalizeQty(i.qty, 1), i.note, i.addedAt || '', i.lastOutAt || ''])
+        ]);
+        addSheet('ประวัติรับเข้า', report.inLog);
+        addSheet('ประวัติเบิกออก', report.outLog);
+        addSheet('ประวัติการลบ', report.deleteLog);
+        const d = new Date();
+        const stamp = [d.getFullYear(), d.getMonth() + 1, d.getDate()].map(n => String(n).padStart(2, '0')).join('-');
+        XLSX.writeFile(book, `รายงานอุปกรณ์_${stamp}.xlsx`);
+        setStatus('ดาวน์โหลดรายงานแล้ว', 'ok');
+      } catch (err) {
+        setStatus('สร้างรายงานไม่สำเร็จ: ' + err.message, 'err');
+      } finally {
+        btn.disabled = false;
+      }
+    });
 
     syncTypeOptions(); renderTable(); loadData();
   </script>
