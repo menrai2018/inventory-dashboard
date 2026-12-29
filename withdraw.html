@@ -31,9 +31,12 @@
         <div class="text-[11px] font-medium uppercase tracking-wider text-slate-500">Material Requisition Portal</div>
         <h1 class="text-lg font-bold text-slate-900">เบิกอุปกรณ์</h1>
       </div>
-      <div class="flex items-center gap-2">
-        <button id="reloadBtn" type="button" class="px-3 py-1.5 text-sm rounded-lg border border-slate-300 bg-slate-50 hover:bg-slate-100">รีเฟรชสต็อก</button>
-        <a href="index.html" class="px-3 py-1.5 text-sm rounded-lg bg-slate-900 text-white hover:bg-slate-800">ไปหน้า Dashboard</a>
+      <div class="flex flex-wrap items-center gap-2">
+        <button id="reloadBtn" type="button" class="px-3.5 py-2 text-sm font-medium rounded-lg border border-slate-300 bg-slate-50 hover:bg-slate-100">รีเฟรชสต็อก</button>
+        <button id="exportWithdrawHeaderBtn" type="button" class="px-4 py-2 text-sm font-semibold rounded-lg bg-emerald-600 text-white hover:bg-emerald-700 shadow-sm disabled:opacity-50 disabled:cursor-wait">
+          Export Excel
+        </button>
+        <a href="index.html" class="px-3.5 py-2 text-sm font-medium rounded-lg bg-slate-900 text-white hover:bg-slate-800">ไปหน้า Dashboard</a>
       </div>
     </header>
 
@@ -73,11 +76,11 @@
     </form>
 
     <section class="panel rounded-xl p-4 space-y-2">
-      <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-2">
+      <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3">
         <h2 class="text-sm font-semibold text-slate-800">รายการเบิกล่าสุด (ในเครื่องนี้)</h2>
-        <div class="flex items-center gap-2">
+        <div class="flex items-center gap-2.5">
           <span id="recentCount" class="text-xs text-slate-500 num-col">0 รายการ</span>
-          <button id="exportWithdrawBtn" type="button" class="px-3 py-1 text-xs font-medium rounded-lg bg-emerald-600 text-white hover:bg-emerald-700 disabled:opacity-50 disabled:cursor-wait">
+          <button id="exportWithdrawBtn" type="button" class="px-3.5 py-2 text-sm font-semibold rounded-lg bg-emerald-600 text-white hover:bg-emerald-700 shadow-sm disabled:opacity-50 disabled:cursor-wait">
             Export Excel
           </button>
         </div>
@@ -205,13 +208,13 @@
     $('itemSelect').addEventListener('change', syncSelectedCard);
     $('reloadBtn').addEventListener('click', loadStock);
 
-    $('exportWithdrawBtn').addEventListener('click', async () => {
-      const btn = $('exportWithdrawBtn');
+    async function exportWithdrawExcel() {
+      const btns = [$('exportWithdrawBtn'), $('exportWithdrawHeaderBtn')].filter(Boolean);
       if (typeof XLSX === 'undefined') {
         showBanner('โหลดตัวสร้าง Excel ไม่สำเร็จ ลองรีเฟรชหน้า', 'err');
         return;
       }
-      btn.disabled = true;
+      btns.forEach(b => { b.disabled = true; });
       showBanner('กำลังสร้างไฟล์ Excel ใบเบิก...', 'info');
       try {
         let rows = [];
@@ -242,9 +245,12 @@
       } catch (err) {
         showBanner('Export Excel ไม่สำเร็จ: ' + err.message, 'err');
       } finally {
-        btn.disabled = false;
+        btns.forEach(b => { b.disabled = false; });
       }
-    });
+    }
+
+    $('exportWithdrawBtn').addEventListener('click', exportWithdrawExcel);
+    $('exportWithdrawHeaderBtn').addEventListener('click', exportWithdrawExcel);
 
     $('withdrawForm').addEventListener('submit', async (e) => {
       e.preventDefault();
