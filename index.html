@@ -741,7 +741,11 @@
       const rowNum = activeMenuRow; closeFloatingMenu();
       const item = items.find((x, idx) => (x?.row || (idx + 2)) === rowNum);
       if (!item) return;
-      const params = new URLSearchParams({ barcode: item.barcode || '', type: item.type || '' });
+      const params = new URLSearchParams({
+        row: String(rowNum),
+        barcode: item.barcode || '',
+        type: item.type || ''
+      });
       window.location.href = `withdraw.html?${params.toString()}`;
     });
 
