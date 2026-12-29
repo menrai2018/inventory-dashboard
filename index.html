@@ -10,132 +10,139 @@
   <style>
     :root {
       color-scheme: light;
-      --bg:#f1f5f9;
+      --bg:#f0f9ff;
       --panel:#ffffff;
       --field:#f8fafc;
-      --line:#cbd5e1;
+      --line:#e2e8f0;
       --text:#0f172a;
       --muted:#64748b;
-      --accent:#0284c7;
+      --accent:#0ea5e9;
     }
     body {
       color:var(--text);
       font-family:'IBM Plex Sans Thai',sans-serif;
-      background-color:var(--bg);
+      background-color:#f0f9ff;
       background-image:
-        radial-gradient(950px 420px at 50% -120px, rgba(2,132,199,.12), transparent 70%),
-        linear-gradient(rgba(15,23,42,.04) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(15,23,42,.04) 1px, transparent 1px);
-      background-size:auto, 32px 32px, 32px 32px;
-      animation:gridMove 24s linear infinite;
-    }
-    h1 { position:relative; padding-bottom:.45rem; }
-    h1::after {
-      content:''; position:absolute; left:0; bottom:0; height:3px; width:100%; border-radius:3px;
-      background:linear-gradient(90deg,#0284c7,#38bdf8,#0284c7); background-size:200% 100%; animation:flow 4s linear infinite;
+        radial-gradient(900px 450px at 0% -10%, rgba(56,189,248,.22), transparent 60%),
+        radial-gradient(800px 400px at 100% 0%, rgba(52,211,153,.18), transparent 55%),
+        radial-gradient(700px 400px at 50% 100%, rgba(129,140,248,.12), transparent 60%);
+      background-attachment:fixed;
     }
     .panel {
-      background:var(--panel);
-      border:1px solid var(--line);
-      box-shadow:0 10px 28px rgba(15,23,42,.06);
+      background:rgba(255,255,255,.94);
+      backdrop-filter:blur(8px);
+      border:1px solid rgba(226,232,240,.9);
+      box-shadow:0 10px 30px rgba(14,165,233,.07), 0 2px 6px rgba(15,23,42,.03);
     }
-    .stat-card { transition:transform .15s, border-color .2s, box-shadow .2s; }
-    .stat-card:hover { transform:translateY(-2px); border-color:var(--accent); box-shadow:0 12px 24px rgba(2,132,199,.12); }
+    .stat-card { transition:transform .2s ease, box-shadow .2s ease, border-color .2s ease; }
+    .stat-card:hover { transform:translateY(-3px); box-shadow:0 14px 28px rgba(14,165,233,.14); }
     input[type=text], input[type=number], select {
-      background:var(--field); border-color:var(--line); color:var(--text); font-family:inherit;
-      transition:border-color .2s, box-shadow .2s;
+      background:var(--field); border-color:#cbd5e1; color:var(--text); font-family:inherit;
+      transition:border-color .2s, box-shadow .2s, background-color .2s;
     }
     input[type=text]:focus, input[type=number]:focus, select:focus {
-      outline:none; border-color:var(--accent); box-shadow:0 0 0 3px rgba(2,132,199,.16);
+      outline:none; background:#ffffff; border-color:var(--accent); box-shadow:0 0 0 4px rgba(14,165,233,.16);
     }
-    input::placeholder { color:var(--muted); }
-    button, label[for=imageInput] {
-      transition:transform .15s, filter .15s, box-shadow .2s, background-color .2s, border-color .2s;
+    input::placeholder { color:#94a3b8; }
+    button, a, label[for=imageInput] {
+      transition:transform .15s ease, filter .15s ease, box-shadow .2s ease, background-color .2s ease, border-color .2s ease;
     }
-    button:not(:disabled):hover, label[for=imageInput]:hover { transform:translateY(-1px); filter:brightness(1.04); }
-    button:not(:disabled):active { transform:scale(.96); }
-    button:disabled { opacity:.5; cursor:wait; }
+    button:not(:disabled):hover, a:hover, label[for=imageInput]:hover { transform:translateY(-1px); }
+    button:not(:disabled):active, a:active { transform:scale(.97); }
+    button:disabled { opacity:.55; cursor:wait; }
     :focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
-    #openFormBtn { background:linear-gradient(135deg,#0284c7,#2563eb); animation:ring 2.6s ease-out infinite; }
-    #saveBtn { background:linear-gradient(90deg,#0284c7,#0ea5e9,#0284c7); background-size:200% 100%; }
-    #saveBtn:hover { animation:flow 1.6s linear infinite; }
-    thead tr th { background:#e2e8f0; color:#0f172a; font-weight:600; }
-    #tableBody tr { border-color:#e2e8f0; animation:rise .35s ease both; transition:background-color .2s, box-shadow .2s; }
-    #tableBody tr:hover { background:#f0f9ff; box-shadow:inset 3px 0 0 var(--accent); }
-    #tableBody td:first-child { color:#0369a1; font-weight:600; }
-    #tableBody:empty::after { content:'ยังไม่มีรายการที่จะแสดง'; display:table-cell; padding:1.25rem .5rem; color:var(--muted); }
+    thead tr th {
+      background:linear-gradient(180deg, #e0f2fe 0%, #f0f9ff 100%);
+      color:#0c4a6e;
+      font-weight:600;
+    }
+    #tableBody tr {
+      border-color:#f1f5f9;
+      animation:rise .28s ease both;
+      transition:background-color .18s, box-shadow .18s;
+    }
+    #tableBody tr:hover { background:#f0f9ff; box-shadow:inset 4px 0 0 var(--accent); }
+    #tableBody td:first-child { color:#0284c7; font-weight:600; }
+    #tableBody:empty::after {
+      content:'ยังไม่มีรายการอุปกรณ์ที่จะแสดง';
+      display:table-cell; padding:2rem .5rem; color:var(--muted); text-align:center;
+    }
     .row-img-btn { cursor:zoom-in; }
-    #floatingRowMenu:not(.hidden) { animation:pop .18s ease both; }
+    #floatingRowMenu:not(.hidden) { animation:pop .16s ease both; }
     #imageLightbox { z-index:60; }
     #lightboxImg { cursor:zoom-in; touch-action:none; user-select:none; transition:transform .2s ease; }
     #lightboxImg.zoomed { cursor:grab; }
     #lightboxImg.dragging { transition:none; cursor:grabbing; }
     .modal-backdrop {
       position:fixed; inset:0; z-index:50; display:flex; align-items:center; justify-content:center; padding:1rem;
-      background:rgba(15,23,42,.45); backdrop-filter:blur(4px); opacity:0; visibility:hidden;
+      background:rgba(15,23,42,.42); backdrop-filter:blur(5px); opacity:0; visibility:hidden;
       transition:opacity .2s ease, visibility .2s ease;
     }
     .modal-backdrop.is-open { opacity:1; visibility:visible; }
     .modal-card {
-      width:100%; max-width:52rem; max-height:calc(100vh - 2rem); overflow-y:auto; opacity:0;
-      transform:translateY(-12px) scale(.99); transition:opacity .18s ease, transform .2s ease;
-      border-radius:10px;
+      width:100%; max-width:54rem; max-height:calc(100vh - 2rem); overflow-y:auto; opacity:0;
+      transform:translateY(-12px) scale(.98); transition:opacity .18s ease, transform .22s ease;
+      border-radius:1rem;
     }
     .modal-backdrop.is-open .modal-card { opacity:1; transform:translateY(0) scale(1); }
     .num-col { font-variant-numeric:tabular-nums; }
     .status-badge {
-      display:inline-flex; align-items:center; gap:.45rem; padding:.3rem .75rem; border-radius:9999px;
-      font-size:.78rem; font-weight:600; border:1px solid #cbd5e1; background:#ffffff; color:#0f172a;
-      box-shadow:0 4px 12px rgba(15,23,42,.08);
+      display:inline-flex; align-items:center; gap:.5rem; padding:.4rem .9rem; border-radius:9999px;
+      font-size:.82rem; font-weight:600; border:1px solid #cbd5e1; background:#ffffff; color:#0f172a;
+      box-shadow:0 6px 16px rgba(15,23,42,.08);
     }
     .status-badge.hidden { display:none; }
-    .status-dot { width:.45rem; height:.45rem; border-radius:9999px; flex-shrink:0; }
+    .status-dot { width:.5rem; height:.5rem; border-radius:9999px; flex-shrink:0; }
     .status-idle .status-dot { background:#10b981; }
-    .status-busy { border-color:#38bdf8; background:#e0f2fe; color:#0369a1; }
+    .status-busy { border-color:#7dd3fc; background:#e0f2fe; color:#0369a1; }
     .status-busy .status-dot { background:#0284c7; animation:pulseDot 1s ease-in-out infinite; }
-    .status-ok { border-color:#34d399; background:#dcfce7; color:#166534; }
-    .status-ok .status-dot { background:#16a34a; }
-    .status-err { border-color:#fda4af; background:#ffe4e6; color:#9f1239; }
+    .status-ok { border-color:#6ee7b7; background:#ecfdf5; color:#047857; }
+    .status-ok .status-dot { background:#10b981; }
+    .status-err { border-color:#fda4af; background:#fff1f2; color:#be123c; }
     .status-err .status-dot { background:#e11d48; }
     @keyframes pulseDot { 0%,100% { opacity:.35; } 50% { opacity:1; } }
-    @keyframes rise { from { opacity:0; transform:translateY(12px); } }
+    @keyframes rise { from { opacity:0; transform:translateY(10px); } }
     @keyframes pop { from { opacity:0; transform:scale(.94); } }
-    @keyframes flow { to { background-position:-200% 0; } }
-    @keyframes gridMove { to { background-position:0 0, 0 32px, 32px 0; } }
-    @keyframes ring { 0% { box-shadow:0 0 0 0 rgba(2,132,199,.45); } 70%,100% { box-shadow:0 0 0 10px rgba(2,132,199,0); } }
   </style>
 </head>
-<body class="min-h-screen p-4">
-  <div class="max-w-7xl mx-auto space-y-4">
-    <div class="flex items-center justify-between gap-2 flex-wrap">
-      <div class="flex items-center gap-3 min-w-0">
-        <h1 class="text-xl font-bold text-slate-900">Dashboard รายการอุปกรณ์</h1>
-        <button type="button" id="gifSlot" title="กดเพื่อใส่หรือเปลี่ยนรูป" class="h-12 w-12 shrink-0 cursor-pointer rounded-lg flex items-center justify-center overflow-hidden opacity-50 hover:opacity-90 transition-opacity">
-          <span id="gifPlaceholder" class="h-full w-full flex items-center justify-center border border-dashed border-slate-400 rounded-lg text-lg text-slate-500">+</span>
+<body class="min-h-screen p-4 md:p-6">
+  <div class="max-w-7xl mx-auto space-y-5">
+    <!-- Header -->
+    <header class="panel rounded-2xl p-4 md:p-5 flex flex-wrap items-center justify-between gap-4">
+      <div class="flex items-center gap-3.5 min-w-0">
+        <button type="button" id="gifSlot" title="กดเพื่อใส่หรือเปลี่ยนรูป" class="h-14 w-14 shrink-0 cursor-pointer rounded-2xl flex items-center justify-center overflow-hidden bg-sky-50 border-2 border-dashed border-sky-300 hover:border-sky-500 transition-colors">
+          <span id="gifPlaceholder" class="text-2xl text-sky-400">📦</span>
           <img id="gifDecor" referrerpolicy="no-referrer" alt="" class="hidden h-full w-full object-contain" />
         </button>
         <input id="gifInput" type="file" accept="image/*" class="hidden" />
+        <div>
+          <div class="text-xs font-semibold tracking-wide text-sky-600 uppercase">Smart Inventory Dashboard</div>
+          <h1 class="text-xl md:text-2xl font-bold text-slate-900 leading-tight">ระบบคลังรายการอุปกรณ์</h1>
+        </div>
       </div>
-      <div class="flex items-center gap-2">
-        <a href="withdraw.html" class="bg-slate-900 text-white font-medium text-sm px-3 py-1.5 rounded-lg hover:bg-slate-800">
-          เบิกอุปกรณ์
-        </a>
-        <span id="totalCount" class="bg-sky-600 text-white font-semibold text-sm px-3 py-1 rounded-full">ทั้งหมด: 0</span>
-        <button id="openFormBtn" type="button" aria-expanded="false" aria-label="เพิ่มรายการ"
-          class="h-9 w-9 rounded-full text-white text-xl font-bold leading-none flex items-center justify-center">+</button>
-      </div>
-    </div>
 
-    <div id="gifPanel" class="hidden panel rounded-xl p-3 space-y-2">
-      <div class="grid grid-cols-2 gap-2 text-sm">
-        <label for="gifInput" class="cursor-pointer text-center rounded-lg bg-slate-200 text-slate-800 px-3 py-2 hover:bg-slate-300">🖼️ รูปจากเครื่อง</label>
-        <button id="gifLinkChoiceBtn" type="button" class="rounded-lg bg-slate-200 text-slate-800 px-3 py-2 hover:bg-slate-300">🔗 จาก URL</button>
+      <div class="flex flex-wrap items-center gap-2.5">
+        <span id="totalCount" class="bg-sky-100 text-sky-800 border border-sky-200 font-semibold text-sm px-3.5 py-2 rounded-xl num-col">แสดง: 0 รายการ</span>
+        <a href="withdraw.html" class="inline-flex items-center gap-2 bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white font-semibold text-sm px-4 py-2.5 rounded-xl shadow-md shadow-orange-500/20">
+          <span>📤</span> เบิกอุปกรณ์
+        </a>
+        <button id="openFormBtn" type="button" aria-expanded="false" aria-label="เพิ่มรายการ"
+          class="inline-flex items-center gap-1.5 bg-gradient-to-r from-sky-500 to-blue-600 hover:from-sky-600 hover:to-blue-700 text-white text-sm font-semibold px-4 py-2.5 rounded-xl shadow-md shadow-sky-500/25">
+          <span class="text-base leading-none">＋</span> เพิ่มรายการ
+        </button>
+      </div>
+    </header>
+
+    <div id="gifPanel" class="hidden panel rounded-2xl p-4 space-y-2.5">
+      <div class="grid grid-cols-2 gap-2.5 text-sm">
+        <label for="gifInput" class="cursor-pointer text-center rounded-xl bg-sky-50 text-sky-800 font-medium border border-sky-200 px-3 py-2.5 hover:bg-sky-100">🖼️ เลือกรูปจากเครื่อง</label>
+        <button id="gifLinkChoiceBtn" type="button" class="rounded-xl bg-emerald-50 text-emerald-800 font-medium border border-emerald-200 px-3 py-2.5 hover:bg-emerald-100">🔗 ใส่จาก URL</button>
       </div>
       <div id="gifUrlRow" class="hidden flex gap-2">
-        <input id="gifUrl" type="text" placeholder="วางลิงก์ https://.../cat.gif" class="flex-1 min-w-0 border rounded-lg px-3 py-2 text-sm" />
-        <button id="gifUrlBtn" type="button" class="bg-sky-600 text-white font-semibold px-3 py-2 rounded-lg text-sm">ใช้ลิงก์</button>
+        <input id="gifUrl" type="text" placeholder="วางลิงก์ https://.../image.gif" class="flex-1 min-w-0 border rounded-xl px-3.5 py-2 text-sm" />
+        <button id="gifUrlBtn" type="button" class="bg-sky-600 text-white font-semibold px-4 py-2 rounded-xl text-sm">ใช้ลิงก์</button>
       </div>
-      <button id="gifRemoveBtn" type="button" class="text-xs text-rose-600 hover:underline">ลบรูป</button>
+      <button id="gifRemoveBtn" type="button" class="text-xs font-medium text-rose-600 hover:underline">ลบรูปโลโก้</button>
     </div>
 
     <div id="statusMsg" class="hidden status-badge status-idle" role="status">
@@ -143,93 +150,116 @@
       <span id="statusText"></span>
     </div>
 
-    <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
-      <div class="panel stat-card rounded-xl p-4">
-        <div class="text-xs text-slate-500">รายการทั้งหมด</div>
-        <div id="statTotal" class="mt-1 text-3xl font-bold text-sky-600 num-col">0</div>
+    <!-- Stat Cards -->
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-3.5">
+      <div class="panel stat-card rounded-2xl p-4 border-l-4 border-l-sky-500">
+        <div class="flex items-center justify-between">
+          <div class="text-xs font-medium text-slate-500">รายการที่มีของ</div>
+          <span class="h-8 w-8 rounded-xl bg-sky-100 text-sky-600 flex items-center justify-center text-base">📋</span>
+        </div>
+        <div id="statTotal" class="mt-2 text-3xl font-bold text-sky-600 num-col">0</div>
       </div>
-      <div class="panel stat-card rounded-xl p-4">
-        <div class="text-xs text-slate-500">ยอดรวมจำนวนชิ้น</div>
-        <div id="statQty" class="mt-1 text-3xl font-bold text-emerald-600 num-col">0</div>
+      <div class="panel stat-card rounded-2xl p-4 border-l-4 border-l-emerald-500">
+        <div class="flex items-center justify-between">
+          <div class="text-xs font-medium text-slate-500">ยอดรวมจำนวนชิ้น</div>
+          <span class="h-8 w-8 rounded-xl bg-emerald-100 text-emerald-600 flex items-center justify-center text-base">📦</span>
+        </div>
+        <div id="statQty" class="mt-2 text-3xl font-bold text-emerald-600 num-col">0</div>
       </div>
-      <div class="panel stat-card rounded-xl p-4">
-        <div class="text-xs text-slate-500">มีรูปภาพแล้ว</div>
-        <div id="statWithImg" class="mt-1 text-3xl font-bold text-amber-600 num-col">0</div>
+      <div class="panel stat-card rounded-2xl p-4 border-l-4 border-l-amber-500">
+        <div class="flex items-center justify-between">
+          <div class="text-xs font-medium text-slate-500">มีรูปภาพแล้ว</div>
+          <span class="h-8 w-8 rounded-xl bg-amber-100 text-amber-600 flex items-center justify-center text-base">🖼️</span>
+        </div>
+        <div id="statWithImg" class="mt-2 text-3xl font-bold text-amber-600 num-col">0</div>
       </div>
-      <div class="panel stat-card rounded-xl p-4">
-        <div class="text-xs text-slate-500">จำนวนชนิดอุปกรณ์</div>
-        <div id="statTypes" class="mt-1 text-3xl font-bold text-indigo-600 num-col">0</div>
+      <div class="panel stat-card rounded-2xl p-4 border-l-4 border-l-indigo-500">
+        <div class="flex items-center justify-between">
+          <div class="text-xs font-medium text-slate-500">จำนวนชนิดอุปกรณ์</div>
+          <span class="h-8 w-8 rounded-xl bg-indigo-100 text-indigo-600 flex items-center justify-center text-base">🏷️</span>
+        </div>
+        <div id="statTypes" class="mt-2 text-3xl font-bold text-indigo-600 num-col">0</div>
       </div>
     </div>
 
-    <div class="panel rounded-xl p-4 space-y-3">
-      <div class="flex flex-wrap gap-2">
-        <input id="search" type="text" placeholder="ค้นหารหัส / ชื่อ / ชนิด / หมายเหตุ..." class="flex-1 min-w-[180px] border rounded-lg px-3 py-2 text-sm" />
-        <select id="typeFilter" aria-label="เลือกดูตามชนิดอุปกรณ์" class="border rounded-lg px-3 py-2 text-sm">
+    <!-- Search & Table -->
+    <div class="panel rounded-2xl p-4 md:p-5 space-y-4">
+      <div class="flex flex-wrap gap-2.5 items-center">
+        <div class="relative flex-1 min-w-[200px]">
+          <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400">🔍</span>
+          <input id="search" type="text" placeholder="ค้นหารหัส / ชื่อ / ชนิด / หมายเหตุ..." class="w-full border rounded-xl pl-10 pr-3.5 py-2.5 text-sm" />
+        </div>
+        <select id="typeFilter" aria-label="เลือกดูตามชนิดอุปกรณ์" class="border rounded-xl px-3.5 py-2.5 text-sm font-medium min-w-[140px]">
           <option value="">ทุกชนิด</option>
         </select>
-        <button id="exportBtn" type="button" class="bg-emerald-600 text-white font-medium px-3 py-2 rounded-lg text-sm hover:bg-emerald-700">Export Excel</button>
-        <button id="refreshBtn" type="button" class="bg-slate-200 text-slate-800 font-medium px-3 py-2 rounded-lg text-sm hover:bg-slate-300">รีเฟรช</button>
+        <button id="exportBtn" type="button" class="inline-flex items-center gap-1.5 bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 text-white font-semibold px-4 py-2.5 rounded-xl text-sm shadow-sm">
+          <span>📊</span> Export Excel
+        </button>
+        <button id="refreshBtn" type="button" class="inline-flex items-center gap-1.5 bg-white border border-slate-300 text-slate-700 font-semibold px-4 py-2.5 rounded-xl text-sm hover:bg-slate-50">
+          <span>🔄</span> รีเฟรช
+        </button>
       </div>
-      <div class="overflow-x-auto">
+
+      <div class="overflow-x-auto rounded-xl border border-slate-200">
         <table class="w-full text-sm text-left border-collapse">
           <thead>
-            <tr class="border-b border-slate-300">
-              <th class="p-2">รหัสอุปกรณ์</th>
-              <th class="p-2">ชื่อ</th>
-              <th class="p-2">ชนิด</th>
-              <th class="p-2 text-center">จำนวน</th>
-              <th class="p-2">รูปภาพ</th>
-              <th class="p-2">หมายเหตุ</th>
-              <th class="p-2 whitespace-nowrap">เวลาที่เพิ่ม</th>
-              <th class="p-2 whitespace-nowrap">เวลาเบิกล่าสุด</th>
-              <th class="p-2 w-12 text-right"></th>
+            <tr class="border-b border-sky-200">
+              <th class="p-3 whitespace-nowrap">รหัสอุปกรณ์</th>
+              <th class="p-3">ชื่อ</th>
+              <th class="p-3 whitespace-nowrap">ชนิด</th>
+              <th class="p-3 text-center whitespace-nowrap">คงเหลือ</th>
+              <th class="p-3 whitespace-nowrap">รูปภาพ</th>
+              <th class="p-3">หมายเหตุ</th>
+              <th class="p-3 whitespace-nowrap">เวลาที่เพิ่ม</th>
+              <th class="p-3 whitespace-nowrap">เวลาเบิกล่าสุด</th>
+              <th class="p-3 w-12 text-right"></th>
             </tr>
           </thead>
-          <tbody id="tableBody"></tbody>
+          <tbody id="tableBody" class="divide-y divide-slate-100 bg-white"></tbody>
         </table>
       </div>
     </div>
   </div>
 
+  <!-- Detail Modal -->
   <div id="detailModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="detailTitle">
-    <div class="modal-card panel p-5 space-y-4">
-      <div class="flex items-start justify-between border-b border-slate-300 pb-3">
+    <div class="modal-card panel p-5 md:p-6 space-y-4">
+      <div class="flex items-start justify-between border-b border-slate-200 pb-3">
         <div>
           <h2 id="detailTitle" class="text-lg font-bold text-slate-900">รายละเอียดอุปกรณ์</h2>
           <p id="detailSubtitle" class="text-xs text-slate-500 mt-0.5"></p>
         </div>
-        <button id="closeDetailBtn" type="button" aria-label="ปิดหน้าต่างรายละเอียด" class="text-sm text-slate-500 hover:text-slate-900 px-2 py-1 rounded border border-transparent hover:border-slate-300">✕</button>
+        <button id="closeDetailBtn" type="button" aria-label="ปิดหน้าต่างรายละเอียด" class="h-8 w-8 rounded-full bg-slate-100 text-slate-600 hover:bg-rose-100 hover:text-rose-600 flex items-center justify-center">✕</button>
       </div>
 
-      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-sm">
-        <div class="rounded-lg border border-slate-200 bg-slate-50 p-3">
-          <div class="text-xs text-slate-500">รหัสอุปกรณ์</div>
-          <div id="detailBarcode" class="font-semibold text-sky-700 mt-0.5 break-all">-</div>
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-sm">
+        <div class="rounded-xl border border-sky-100 bg-sky-50/70 p-3">
+          <div class="text-xs text-sky-700">รหัสอุปกรณ์</div>
+          <div id="detailBarcode" class="font-bold text-sky-900 mt-0.5 break-all">-</div>
         </div>
-        <div class="rounded-lg border border-slate-200 bg-slate-50 p-3">
+        <div class="rounded-xl border border-slate-200 bg-slate-50 p-3">
           <div class="text-xs text-slate-500">ชื่ออุปกรณ์</div>
-          <div id="detailName" class="font-medium text-slate-900 mt-0.5 break-words">-</div>
+          <div id="detailName" class="font-semibold text-slate-900 mt-0.5 break-words">-</div>
         </div>
-        <div class="rounded-lg border border-slate-200 bg-slate-50 p-3">
-          <div class="text-xs text-slate-500">ชนิด</div>
-          <div id="detailType" class="font-medium text-slate-800 mt-0.5">-</div>
+        <div class="rounded-xl border border-indigo-100 bg-indigo-50/70 p-3">
+          <div class="text-xs text-indigo-700">ชนิด</div>
+          <div id="detailType" class="font-semibold text-indigo-900 mt-0.5">-</div>
         </div>
-        <div class="rounded-lg border border-slate-200 bg-slate-50 p-3">
-          <div class="text-xs text-slate-500">คงเหลือ</div>
-          <div id="detailQty" class="font-bold text-emerald-700 mt-0.5 num-col">-</div>
+        <div class="rounded-xl border border-emerald-200 bg-emerald-50 p-3">
+          <div class="text-xs text-emerald-700">คงเหลือ</div>
+          <div id="detailQty" class="font-bold text-emerald-700 text-base mt-0.5 num-col">-</div>
         </div>
       </div>
 
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-sm">
-        <div class="rounded-lg border border-slate-200 bg-white p-3">
-          <div class="text-xs text-slate-500">รับเข้าล่าสุด</div>
-          <div id="detailLastIn" class="font-semibold text-emerald-700 mt-0.5 num-col">-</div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-sm">
+        <div class="rounded-xl border border-slate-200 bg-white p-3.5">
+          <div class="text-xs font-medium text-emerald-600">📥 รับเข้าล่าสุด</div>
+          <div id="detailLastIn" class="font-semibold text-slate-900 mt-1 num-col">-</div>
           <div id="detailLastInMeta" class="text-xs text-slate-500 mt-0.5"></div>
         </div>
-        <div class="rounded-lg border border-slate-200 bg-white p-3">
-          <div class="text-xs text-slate-500">เบิกล่าสุด</div>
-          <div id="detailLastOut" class="font-semibold text-rose-700 mt-0.5 num-col">-</div>
+        <div class="rounded-xl border border-slate-200 bg-white p-3.5">
+          <div class="text-xs font-medium text-rose-600">📤 เบิกล่าสุด</div>
+          <div id="detailLastOut" class="font-semibold text-slate-900 mt-1 num-col">-</div>
           <div id="detailLastOutMeta" class="text-xs text-slate-500 mt-0.5"></div>
         </div>
       </div>
@@ -239,17 +269,17 @@
           <h3 class="text-sm font-semibold text-slate-800">รายการที่รวมอยู่ในรหัสนี้</h3>
           <span id="detailGroupCount" class="text-xs text-slate-500 num-col">0 รายการ</span>
         </div>
-        <div class="overflow-x-auto border border-slate-200 rounded-lg">
+        <div class="overflow-x-auto border border-slate-200 rounded-xl">
           <table class="w-full text-sm text-left border-collapse">
             <thead>
-              <tr class="border-b border-slate-300">
-                <th class="p-2">ชื่อ</th>
-                <th class="p-2">ชนิด</th>
-                <th class="p-2 text-center">จำนวน</th>
-                <th class="p-2">หมายเหตุ</th>
+              <tr class="border-b border-sky-200">
+                <th class="p-2.5">ชื่อ</th>
+                <th class="p-2.5">ชนิด</th>
+                <th class="p-2.5 text-center">จำนวน</th>
+                <th class="p-2.5">หมายเหตุ</th>
               </tr>
             </thead>
-            <tbody id="detailGroupBody"></tbody>
+            <tbody id="detailGroupBody" class="divide-y divide-slate-100"></tbody>
           </table>
         </div>
       </div>
@@ -259,18 +289,18 @@
           <h3 class="text-sm font-semibold text-slate-800">ประวัติการรับเข้า</h3>
           <span id="detailHistoryCount" class="text-xs text-slate-500 num-col">0 รายการ</span>
         </div>
-        <div class="overflow-x-auto border border-slate-200 rounded-lg max-h-52 overflow-y-auto">
+        <div class="overflow-x-auto border border-slate-200 rounded-xl max-h-52 overflow-y-auto">
           <table class="w-full text-sm text-left border-collapse">
             <thead>
-              <tr class="border-b border-slate-300">
-                <th class="p-2">วัน-เวลา</th>
-                <th class="p-2">ชื่อ</th>
-                <th class="p-2">ชนิด</th>
-                <th class="p-2 text-center">จำนวน</th>
-                <th class="p-2">หมายเหตุ</th>
+              <tr class="border-b border-sky-200">
+                <th class="p-2.5">วัน-เวลา</th>
+                <th class="p-2.5">ชื่อ</th>
+                <th class="p-2.5">ชนิด</th>
+                <th class="p-2.5 text-center">จำนวน</th>
+                <th class="p-2.5">หมายเหตุ</th>
               </tr>
             </thead>
-            <tbody id="detailHistoryBody"></tbody>
+            <tbody id="detailHistoryBody" class="divide-y divide-slate-100"></tbody>
           </table>
         </div>
       </div>
@@ -282,58 +312,72 @@
 
       <div class="space-y-1">
         <h3 class="text-sm font-semibold text-slate-800">หมายเหตุ</h3>
-        <div id="detailNote" class="text-sm text-slate-700 rounded-lg border border-slate-200 bg-slate-50 p-3 whitespace-pre-wrap break-words">-</div>
+        <div id="detailNote" class="text-sm text-slate-700 rounded-xl border border-slate-200 bg-slate-50 p-3 whitespace-pre-wrap break-words">-</div>
       </div>
 
       <div class="space-y-1">
         <h3 class="text-sm font-semibold text-slate-800">รูปภาพ</h3>
-        <div id="detailImages" class="flex flex-wrap gap-2 rounded-lg border border-slate-200 bg-slate-50 p-3"></div>
+        <div id="detailImages" class="flex flex-wrap gap-2 rounded-xl border border-slate-200 bg-slate-50 p-3"></div>
       </div>
 
-      <div class="flex justify-end gap-2 pt-2 border-t border-slate-300">
-        <button id="detailEditBtn" type="button" class="bg-slate-900 text-white font-medium px-4 py-2 rounded-lg text-sm hover:bg-slate-800">แก้ไขข้อมูล</button>
-        <button id="detailCloseActionBtn" type="button" class="bg-white border border-slate-300 text-slate-700 px-4 py-2 rounded-lg text-sm hover:bg-slate-50">ปิด</button>
+      <div class="flex justify-end gap-2 pt-3 border-t border-slate-200">
+        <button id="detailEditBtn" type="button" class="bg-sky-600 text-white font-semibold px-4 py-2 rounded-xl text-sm hover:bg-sky-700">✏️ แก้ไขข้อมูล</button>
+        <button id="detailCloseActionBtn" type="button" class="bg-white border border-slate-300 text-slate-700 font-medium px-4 py-2 rounded-xl text-sm hover:bg-slate-50">ปิด</button>
       </div>
     </div>
   </div>
 
+  <!-- Add/Edit Form Modal -->
   <div id="formModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="formTitle">
-    <div class="modal-card panel p-5 space-y-4">
+    <div class="modal-card panel p-5 md:p-6 space-y-4">
       <div class="flex items-start justify-between gap-3 border-b border-slate-200 pb-3">
         <div>
-          <h2 id="formTitle" class="text-base font-semibold text-sky-700">เพิ่มรายการอุปกรณ์</h2>
+          <h2 id="formTitle" class="text-lg font-bold text-sky-700">เพิ่มรายการอุปกรณ์</h2>
           <p id="formTargetInfo" class="hidden text-xs text-slate-600 mt-1"></p>
         </div>
-        <button id="closeFormBtn" type="button" aria-label="ปิดหน้าต่าง" class="text-sm text-slate-500 hover:text-slate-900 px-2 py-1 rounded">✕</button>
+        <button id="closeFormBtn" type="button" aria-label="ปิดหน้าต่าง" class="h-8 w-8 rounded-full bg-slate-100 text-slate-600 hover:bg-rose-100 hover:text-rose-600 flex items-center justify-center">✕</button>
       </div>
 
-      <form id="itemForm" class="grid grid-cols-1 md:grid-cols-3 gap-3">
-        <input id="barcode" type="text" placeholder="รหัสอุปกรณ์" required class="border rounded-lg px-3 py-2 text-sm" />
-        <input id="name" type="text" placeholder="ชื่อ" required class="border rounded-lg px-3 py-2 text-sm" />
-        <input id="qty" type="number" min="1" step="1" value="1" placeholder="จำนวน" required class="border rounded-lg px-3 py-2 text-sm" />
+      <form id="itemForm" class="grid grid-cols-1 md:grid-cols-3 gap-3.5">
+        <div>
+          <label for="barcode" class="block text-xs font-semibold text-slate-600 mb-1">รหัสอุปกรณ์ *</label>
+          <input id="barcode" type="text" placeholder="เช่น 6ES7 331-..." required class="w-full border rounded-xl px-3.5 py-2.5 text-sm" />
+        </div>
+        <div>
+          <label for="name" class="block text-xs font-semibold text-slate-600 mb-1">ชื่ออุปกรณ์ *</label>
+          <input id="name" type="text" placeholder="ชื่ออุปกรณ์" required class="w-full border rounded-xl px-3.5 py-2.5 text-sm" />
+        </div>
+        <div>
+          <label for="qty" class="block text-xs font-semibold text-slate-600 mb-1">จำนวน *</label>
+          <input id="qty" type="number" min="1" step="1" value="1" placeholder="จำนวน" required class="w-full border rounded-xl px-3.5 py-2.5 text-sm num-col" />
+        </div>
 
         <div class="md:col-span-3 space-y-2">
+          <label for="typeSelect" class="block text-xs font-semibold text-slate-600">ชนิดอุปกรณ์</label>
           <div class="flex gap-2">
-            <select id="typeSelect" aria-label="ชนิดอุปกรณ์" class="flex-1 min-w-0 border rounded-lg px-3 py-2 text-sm"></select>
-            <button type="button" id="toggleAddTypeBtn" class="bg-slate-200 text-slate-800 px-3 py-2 rounded-lg text-sm shrink-0 hover:bg-slate-300">+ เพิ่มชนิด</button>
+            <select id="typeSelect" aria-label="ชนิดอุปกรณ์" class="flex-1 min-w-0 border rounded-xl px-3.5 py-2.5 text-sm"></select>
+            <button type="button" id="toggleAddTypeBtn" class="bg-sky-50 border border-sky-200 text-sky-700 font-semibold px-4 py-2.5 rounded-xl text-sm shrink-0 hover:bg-sky-100">+ เพิ่มชนิด</button>
           </div>
           <div id="addTypeRow" class="hidden flex gap-2">
-            <input id="newTypeInput" type="text" placeholder="พิมพ์ชื่อชนิดอุปกรณ์ใหม่..." class="flex-1 min-w-0 border rounded-lg px-3 py-2 text-sm" />
-            <button type="button" id="saveTypeBtn" class="bg-sky-600 text-white font-semibold px-3 py-2 rounded-lg text-sm shrink-0">เพิ่ม</button>
+            <input id="newTypeInput" type="text" placeholder="พิมพ์ชื่อชนิดอุปกรณ์ใหม่..." class="flex-1 min-w-0 border rounded-xl px-3.5 py-2 text-sm" />
+            <button type="button" id="saveTypeBtn" class="bg-sky-600 text-white font-semibold px-4 py-2 rounded-xl text-sm shrink-0">เพิ่ม</button>
           </div>
           <div id="customTypeChips" class="flex flex-wrap gap-1.5"></div>
         </div>
 
-        <input id="note" type="text" placeholder="หมายเหตุ" class="md:col-span-3 border rounded-lg px-3 py-2 text-sm" />
+        <div class="md:col-span-3">
+          <label for="note" class="block text-xs font-semibold text-slate-600 mb-1">หมายเหตุ</label>
+          <input id="note" type="text" placeholder="ระบุรายละเอียดเพิ่มเติม (ถ้ามี)" class="w-full border rounded-xl px-3.5 py-2.5 text-sm" />
+        </div>
 
         <div class="md:col-span-3 space-y-2">
-          <div class="flex flex-wrap items-center gap-2">
-            <button id="cameraBtn" type="button" aria-label="ถ่ายรูป" title="ถ่ายรูป" class="h-11 w-11 rounded-lg bg-slate-50 border border-slate-300 text-xl hover:border-sky-500">📷</button>
-            <label for="imageInput" aria-label="เลือกรูปจากเครื่อง" title="เลือกรูปจากเครื่อง" class="h-11 w-11 flex items-center justify-center cursor-pointer rounded-lg bg-slate-50 border border-slate-300 text-xl hover:border-sky-500">🖼️</label>
+          <div class="flex flex-wrap items-center gap-2.5">
+            <button id="cameraBtn" type="button" aria-label="ถ่ายรูป" title="ถ่ายรูป" class="h-11 px-4 rounded-xl bg-sky-50 border border-sky-200 text-sky-700 font-medium text-sm hover:bg-sky-100 flex items-center gap-1.5">📷 ถ่ายรูป</button>
+            <label for="imageInput" aria-label="เลือกรูปจากเครื่อง" title="เลือกรูปจากเครื่อง" class="h-11 px-4 flex items-center justify-center gap-1.5 cursor-pointer rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 font-medium text-sm hover:bg-emerald-100">🖼️ เลือกรูป</label>
             <input id="cameraInput" type="file" accept="image/*" capture="environment" class="hidden" />
             <input id="imageInput" type="file" accept="image/*" multiple class="hidden" />
             <span id="imageName" class="text-xs text-slate-500 truncate max-w-xs">ยังไม่ได้แนบรูป</span>
-            <button id="clearImageBtn" type="button" class="hidden text-xs text-rose-600 hover:underline">ลบทั้งหมด</button>
+            <button id="clearImageBtn" type="button" class="hidden text-xs font-medium text-rose-600 hover:underline">ลบทั้งหมด</button>
           </div>
           <div id="imagePreviewWrap" class="hidden flex flex-wrap gap-3"></div>
         </div>
@@ -343,38 +387,38 @@
           <span id="modalStatusText"></span>
         </div>
 
-        <div class="md:col-span-3 flex gap-2 pt-2">
-          <button type="submit" id="saveBtn" class="flex-1 text-white font-semibold py-2 rounded-lg text-sm">บันทึกข้อมูล</button>
-          <button type="button" id="cancelEditBtn" class="hidden bg-slate-200 text-slate-800 px-4 py-2 rounded-lg text-sm">ยกเลิก</button>
+        <div class="md:col-span-3 flex gap-2.5 pt-2">
+          <button type="submit" id="saveBtn" class="flex-1 bg-gradient-to-r from-sky-500 to-blue-600 hover:from-sky-600 hover:to-blue-700 text-white font-semibold py-3 rounded-xl text-sm shadow-md shadow-sky-500/20">บันทึกข้อมูล</button>
+          <button type="button" id="cancelEditBtn" class="hidden bg-slate-100 border border-slate-300 text-slate-700 font-medium px-5 py-3 rounded-xl text-sm hover:bg-slate-200">ยกเลิก</button>
         </div>
       </form>
     </div>
   </div>
 
   <div id="cameraModal" class="hidden fixed inset-0 bg-black/90 p-4 flex flex-col items-center justify-center gap-4" style="z-index:70">
-    <video id="cameraVideo" autoplay playsinline muted class="max-h-[75vh] w-full max-w-2xl rounded-xl bg-black"></video>
+    <video id="cameraVideo" autoplay playsinline muted class="max-h-[75vh] w-full max-w-2xl rounded-2xl bg-black"></video>
     <div class="flex gap-3">
-      <button id="shutterBtn" type="button" class="bg-sky-500 text-white font-semibold px-8 py-3 rounded-full">ถ่าย</button>
+      <button id="shutterBtn" type="button" class="bg-sky-500 text-white font-semibold px-8 py-3 rounded-full shadow-lg">📷 ถ่าย</button>
       <button id="closeCameraBtn" type="button" class="bg-slate-700 text-white px-5 py-3 rounded-full text-sm">ปิด</button>
     </div>
   </div>
 
-  <div id="floatingRowMenu" class="hidden fixed z-50 w-56 rounded-lg border border-slate-300 bg-white shadow-xl p-1.5 text-left text-xs space-y-1">
-    <button type="button" id="floatingDetailBtn" class="w-full rounded px-3 py-1.5 text-left font-medium text-sky-700 hover:bg-sky-50">ดูรายละเอียด</button>
-    <button type="button" id="floatingWithdrawBtn" class="w-full rounded px-3 py-1.5 text-left font-medium text-slate-900 hover:bg-slate-100">เบิกอุปกรณ์</button>
-    <button type="button" id="floatingEditBtn" class="w-full rounded px-3 py-1.5 text-left text-slate-800 hover:bg-slate-100">แก้ไข</button>
+  <div id="floatingRowMenu" class="hidden fixed z-50 w-56 rounded-xl border border-slate-200 bg-white shadow-2xl p-1.5 text-left text-sm space-y-1">
+    <button type="button" id="floatingDetailBtn" class="w-full rounded-lg px-3 py-2 text-left font-medium text-sky-700 hover:bg-sky-50">🔍 ดูรายละเอียด</button>
+    <button type="button" id="floatingWithdrawBtn" class="w-full rounded-lg px-3 py-2 text-left font-medium text-amber-700 hover:bg-amber-50">📤 เบิกอุปกรณ์</button>
+    <button type="button" id="floatingEditBtn" class="w-full rounded-lg px-3 py-2 text-left text-slate-800 hover:bg-slate-100">✏️ แก้ไข</button>
     <div id="deleteReasonBox" class="hidden px-1.5 pt-1 space-y-1.5">
-      <input id="deleteReasonInput" type="text" placeholder="ระบุหมายเหตุการลบ..." class="w-full border rounded px-2.5 py-1.5 text-xs" />
+      <input id="deleteReasonInput" type="text" placeholder="ระบุหมายเหตุการลบ..." class="w-full border rounded-lg px-2.5 py-1.5 text-xs" />
       <p id="deleteReasonError" class="hidden text-[11px] text-rose-600 px-0.5">กรุณาระบุหมายเหตุการลบ</p>
     </div>
-    <button type="button" id="floatingDeleteBtn" class="w-full rounded px-3 py-1.5 text-left text-rose-600 hover:bg-rose-50">ลบทิ้ง</button>
+    <button type="button" id="floatingDeleteBtn" class="w-full rounded-lg px-3 py-2 text-left text-rose-600 hover:bg-rose-50">🗑️ ลบทิ้ง</button>
   </div>
 
   <div id="imageLightbox" class="hidden fixed inset-0 z-50 bg-black/80 p-4 flex items-center justify-center">
     <div class="relative max-w-none w-fit flex flex-col items-center">
-      <button id="closeLightboxBtn" type="button" class="self-end mb-2 text-sm text-slate-200 hover:text-white">ปิด ✕</button>
-      <div id="zoomBox" class="overflow-auto max-h-[85vh] max-w-[95vw] rounded-xl flex items-center justify-center">
-        <img id="lightboxImg" referrerpolicy="no-referrer" alt="รูปขนาดเต็ม" class="block max-w-none max-h-none rounded-xl border border-slate-600 bg-slate-950" />
+      <button id="closeLightboxBtn" type="button" class="self-end mb-2 text-sm text-slate-200 hover:text-white bg-black/40 px-3 py-1 rounded-full">ปิด ✕</button>
+      <div id="zoomBox" class="overflow-auto max-h-[85vh] max-w-[95vw] rounded-2xl flex items-center justify-center">
+        <img id="lightboxImg" referrerpolicy="no-referrer" alt="รูปขนาดเต็ม" class="block max-w-none max-h-none rounded-2xl border border-slate-600 bg-slate-950" />
       </div>
       <p class="mt-2 text-center text-xs text-slate-300">กดที่รูปเพื่อซูม • ลากเพื่อเลื่อน • เลื่อนล้อเมาส์หรือใช้สองนิ้วเพื่อปรับขนาด</p>
     </div>
@@ -421,27 +465,19 @@
         let settled = false;
         const timer = setTimeout(() => {
           if (settled) return;
-          settled = true;
-          cleanup();
-          reject(new Error('timeout'));
+          settled = true; cleanup(); reject(new Error('timeout'));
         }, timeoutMs);
         function cleanup() {
-          clearTimeout(timer);
-          try { delete window[cb]; } catch {}
-          s.remove();
+          clearTimeout(timer); try { delete window[cb]; } catch {} s.remove();
         }
         window[cb] = (data) => {
           if (settled) return;
-          settled = true;
-          cleanup();
-          resolve(data);
+          settled = true; cleanup(); resolve(data);
         };
         s.src = url + (url.includes('?') ? '&' : '?') + 'callback=' + cb + '&_t=' + Date.now();
         s.onerror = () => {
           if (settled) return;
-          settled = true;
-          cleanup();
-          reject(new Error('jsonp failed'));
+          settled = true; cleanup(); reject(new Error('jsonp failed'));
         };
         document.body.appendChild(s);
       });
@@ -463,8 +499,7 @@
       if (driveCache.has(fileId)) return driveCache.get(fileId);
       try {
         const directSrc = await loadImageDirect(fileId);
-        driveCache.set(fileId, directSrc);
-        return directSrc;
+        driveCache.set(fileId, directSrc); return directSrc;
       } catch {}
       const res = await jsonp(`${API_URL}?action=img&id=${encodeURIComponent(fileId)}`);
       if (res && res.error) throw new Error(res.error);
@@ -501,9 +536,9 @@
     function renderCustomTypeChips() {
       const customTypes = loadCustomTypes();
       customTypeChips.innerHTML = customTypes.map(t => `
-        <span class="inline-flex items-center gap-1 rounded-full bg-slate-100 border border-slate-300 px-2.5 py-0.5 text-xs text-slate-700">
+        <span class="inline-flex items-center gap-1.5 rounded-full bg-sky-50 border border-sky-200 px-3 py-1 text-xs font-medium text-sky-800">
           <span>${escapeHtml(t)}</span>
-          <button type="button" data-remove-type="${escapeHtml(t)}" class="text-rose-600 hover:text-rose-700 leading-none">✕</button>
+          <button type="button" data-remove-type="${escapeHtml(t)}" class="text-rose-500 hover:text-rose-700 leading-none">✕</button>
         </span>`).join('');
     }
     function syncTypeOptions(selectedType) {
@@ -629,12 +664,12 @@
       $('detailGroupCount').textContent = `${groupArr.length} รายการ`;
       $('detailGroupBody').innerHTML = groupArr.map(g => {
         const isMain = normalizeKey(g.name) === normalizeKey(curName) && normalizeKey(g.type) === normalizeKey(curType);
-        const typeBadge = `<span class="inline-block rounded-full bg-slate-100 border border-slate-300 px-2.5 py-0.5 text-xs text-slate-700">${escapeHtml(g.type)}</span>`;
-        return `<tr class="border-b border-slate-200 hover:bg-sky-50/50">
-          <td class="p-2 font-medium text-slate-900">${escapeHtml(g.name)}${isMain ? ' <span class="text-xs text-sky-700 font-normal">(หลัก)</span>' : ''}</td>
-          <td class="p-2">${typeBadge}</td>
-          <td class="p-2 text-center font-semibold text-emerald-700 num-col">${g.qty}</td>
-          <td class="p-2 text-slate-600">${escapeHtml(g.note || '-')}</td>
+        const typeBadge = `<span class="inline-block rounded-full bg-indigo-50 border border-indigo-200 px-2.5 py-0.5 text-xs font-medium text-indigo-700">${escapeHtml(g.type)}</span>`;
+        return `<tr class="hover:bg-sky-50/50">
+          <td class="p-2.5 font-medium text-slate-900">${escapeHtml(g.name)}${isMain ? ' <span class="text-xs text-sky-700 font-normal">(หลัก)</span>' : ''}</td>
+          <td class="p-2.5">${typeBadge}</td>
+          <td class="p-2.5 text-center font-bold text-emerald-700 num-col">${g.qty}</td>
+          <td class="p-2.5 text-slate-600">${escapeHtml(g.note || '-')}</td>
         </tr>`;
       }).join('');
 
@@ -644,7 +679,7 @@
       });
       $('detailOtherTypeWrap').classList.toggle('hidden', otherTypesRows.length === 0);
       $('detailTypeBreakdown').innerHTML = otherTypesRows.map(o =>
-        `<button type="button" data-open-detail-row="${o.row}" class="rounded-lg border border-amber-300 bg-amber-50 px-3 py-1.5 text-xs font-medium text-amber-900 hover:bg-amber-100 num-col">
+        `<button type="button" data-open-detail-row="${o.row}" class="rounded-xl border border-amber-300 bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-900 hover:bg-amber-100 num-col">
           ${escapeHtml(o.type || 'ไม่ระบุชนิด')} · ${normalizeQty(o.qty, 0)} ชิ้น
         </button>`
       ).join('');
@@ -652,13 +687,13 @@
       $('detailHistoryCount').textContent = `${history.length} รายการ`;
       $('detailHistoryBody').innerHTML = history.length
         ? history.map(h => {
-            const typeBadge = `<span class="inline-block rounded-full bg-slate-100 border border-slate-300 px-2.5 py-0.5 text-xs text-slate-700">${escapeHtml(h.type || 'ไม่ระบุชนิด')}</span>`;
-            return `<tr class="border-b border-slate-200 hover:bg-sky-50/50">
-              <td class="p-2 text-slate-600 whitespace-nowrap num-col">${escapeHtml(h.at || '-')}</td>
-              <td class="p-2 font-medium text-slate-900">${escapeHtml(h.name || '-')}</td>
-              <td class="p-2">${typeBadge}</td>
-              <td class="p-2 text-center font-semibold text-emerald-700 num-col">+${normalizeQty(h.qty, 1)}</td>
-              <td class="p-2 text-slate-600">${escapeHtml(h.note || '-')}</td>
+            const typeBadge = `<span class="inline-block rounded-full bg-indigo-50 border border-indigo-200 px-2.5 py-0.5 text-xs font-medium text-indigo-700">${escapeHtml(h.type || 'ไม่ระบุชนิด')}</span>`;
+            return `<tr class="hover:bg-sky-50/50">
+              <td class="p-2.5 text-slate-600 whitespace-nowrap num-col">${escapeHtml(h.at || '-')}</td>
+              <td class="p-2.5 font-medium text-slate-900">${escapeHtml(h.name || '-')}</td>
+              <td class="p-2.5">${typeBadge}</td>
+              <td class="p-2.5 text-center font-bold text-emerald-700 num-col">+${normalizeQty(h.qty, 1)}</td>
+              <td class="p-2.5 text-slate-600">${escapeHtml(h.note || '-')}</td>
             </tr>`;
           }).join('')
         : `<tr><td colspan="5" class="p-3 text-center text-slate-400">ไม่มีประวัติการรับเข้า</td></tr>`;
@@ -667,7 +702,7 @@
       const imgWrap = $('detailImages');
       if (!ids.length) { imgWrap.innerHTML = `<span class="text-xs text-slate-500">ไม่มีรูปภาพ</span>`; }
       else {
-        imgWrap.innerHTML = ids.map((id, n) => `<button type="button" class="row-img-btn rounded border border-slate-300 bg-slate-950 p-1 overflow-hidden" data-file-id="${escapeHtml(id)}"><img id="detailImg_${n}" referrerpolicy="no-referrer" alt="รูปที่ ${n + 1}" class="h-24 w-24 object-contain rounded" /></button>`).join('');
+        imgWrap.innerHTML = ids.map((id, n) => `<button type="button" class="row-img-btn rounded-xl border border-slate-300 bg-slate-950 p-1 overflow-hidden" data-file-id="${escapeHtml(id)}"><img id="detailImg_${n}" referrerpolicy="no-referrer" alt="รูปที่ ${n + 1}" class="h-24 w-24 object-contain rounded-lg" /></button>`).join('');
         ids.forEach(async (id, n) => { try { const src = await fetchDriveDataUrl(id); const el = $('detailImg_' + n); if (el && src) el.src = src; } catch {} });
       }
       setDetailOpen(true);
@@ -684,8 +719,8 @@
       imageNameEl.textContent = attached.length ? `แนบแล้ว ${attached.length}/${MAX_IMAGES} รูป` : 'ยังไม่ได้แนบรูป';
       imagePreviewWrap.innerHTML = attached.map((img, n) => `
         <div class="relative">
-          <button type="button" class="row-img-btn block" data-src="${escapeHtml(img.data)}" data-file-id="${escapeHtml(img.fileId || '')}"><img src="${escapeHtml(img.data)}" referrerpolicy="no-referrer" alt="รูปที่ ${n + 1}" class="h-28 w-28 rounded-lg object-contain border border-slate-300 bg-slate-950" /></button>
-          <button type="button" data-remove="${n}" class="absolute -top-2 -right-2 h-6 w-6 rounded-full bg-rose-600 text-white text-xs">✕</button>
+          <button type="button" class="row-img-btn block" data-src="${escapeHtml(img.data)}" data-file-id="${escapeHtml(img.fileId || '')}"><img src="${escapeHtml(img.data)}" referrerpolicy="no-referrer" alt="รูปที่ ${n + 1}" class="h-28 w-28 rounded-xl object-contain border border-slate-300 bg-slate-950" /></button>
+          <button type="button" data-remove="${n}" class="absolute -top-2 -right-2 h-6 w-6 rounded-full bg-rose-600 text-white text-xs shadow">✕</button>
         </div>`).join('');
     }
     imagePreviewWrap.addEventListener('click', (e) => { const b = e.target.closest('[data-remove]'); if (b) setAttachments(attached.filter((_, n) => n !== Number(b.dataset.remove))); });
@@ -759,20 +794,21 @@
         const matchQuery = [i?.barcode, i?.name, i?.type, i?.note, String(i?.qty ?? '')].some(v => String(v || '').toLowerCase().includes(q));
         return matchType && matchQuery;
       });
-      totalCount.textContent = `ทั้งหมด: ${filtered.length}`;
+      totalCount.textContent = `แสดง: ${filtered.length} รายการ`;
       tableBody.innerHTML = filtered.map((i, idx) => {
         const rowNum = i?.row || (idx + 2); const qty = normalizeQty(i?.qty, 0); const ids = Array.isArray(i?.driveIds) ? i.driveIds : [];
-        const imgCell = ids.length ? `<div class="flex gap-1">${ids.map((id, n) => `<button type="button" class="row-img-btn shrink-0 rounded border border-sky-500/40 bg-sky-50 px-2 py-1 text-xs font-medium text-sky-700" data-file-id="${escapeHtml(id)}">รูป ${n + 1}</button>`).join('')}</div>` : `<span class="text-xs text-slate-400">-</span>`;
-        const typeBadge = i?.type ? `<span class="inline-block rounded-full bg-slate-100 border border-slate-300 px-2.5 py-0.5 text-xs text-slate-700">${escapeHtml(i.type)}</span>` : `<span class="text-xs text-slate-400">-</span>`;
-        return `<tr class="border-b" data-row="${rowNum}"><td class="p-2">${escapeHtml(i?.barcode)}</td><td class="p-2">${escapeHtml(i?.name)}</td><td class="p-2">${typeBadge}</td><td class="p-2 text-center font-semibold text-emerald-700 num-col">${qty}</td><td class="p-2">${imgCell}</td><td class="p-2">${escapeHtml(i?.note)}</td><td class="p-2 text-xs whitespace-nowrap num-col">${escapeHtml(i?.addedAt || '-')}</td><td class="p-2 text-xs whitespace-nowrap num-col">${escapeHtml(i?.lastOutAt || '-')}</td><td class="p-2 text-right"><button type="button" class="row-menu-btn px-2 py-1 rounded hover:bg-slate-200 text-slate-700">⋮</button></td></tr>`;
+        const imgCell = ids.length ? `<div class="flex gap-1">${ids.map((id, n) => `<button type="button" class="row-img-btn shrink-0 rounded-lg border border-sky-200 bg-sky-50 px-2.5 py-1 text-xs font-semibold text-sky-700 hover:bg-sky-100" data-file-id="${escapeHtml(id)}">รูป ${n + 1}</button>`).join('')}</div>` : `<span class="text-xs text-slate-400">-</span>`;
+        const typeBadge = i?.type ? `<span class="inline-block rounded-full bg-indigo-50 border border-indigo-200 px-2.5 py-0.5 text-xs font-medium text-indigo-700">${escapeHtml(i.type)}</span>` : `<span class="text-xs text-slate-400">-</span>`;
+        const qtyBadge = `<span class="inline-flex items-center justify-center min-w-[2.5rem] rounded-full bg-emerald-100 text-emerald-800 px-2.5 py-0.5 font-bold text-xs num-col">${qty}</span>`;
+        return `<tr data-row="${rowNum}"><td class="p-3">${escapeHtml(i?.barcode)}</td><td class="p-3 font-medium text-slate-900">${escapeHtml(i?.name)}</td><td class="p-3">${typeBadge}</td><td class="p-3 text-center">${qtyBadge}</td><td class="p-3">${imgCell}</td><td class="p-3 text-slate-600">${escapeHtml(i?.note)}</td><td class="p-3 text-xs text-slate-500 whitespace-nowrap num-col">${escapeHtml(i?.addedAt || '-')}</td><td class="p-3 text-xs text-slate-500 whitespace-nowrap num-col">${escapeHtml(i?.lastOutAt || '-')}</td><td class="p-3 text-right"><button type="button" class="row-menu-btn h-8 w-8 rounded-lg hover:bg-sky-100 text-slate-600 hover:text-sky-700 font-bold">⋮</button></td></tr>`;
       }).join('');
     }
 
     function syncDeleteMenuState() {
       const open = activeMenuRow !== null && deleteReasonOpenRow === activeMenuRow;
       deleteReasonBox.classList.toggle('hidden', !open); deleteReasonError.classList.add('hidden');
-      floatingDeleteBtn.textContent = 'ลบทิ้ง';
-      floatingDeleteBtn.className = open ? 'w-full rounded px-3 py-1.5 text-left font-semibold bg-rose-600 text-white hover:bg-rose-700' : 'w-full rounded px-3 py-1.5 text-left text-rose-600 hover:bg-rose-50';
+      floatingDeleteBtn.textContent = '🗑️ ลบทิ้ง';
+      floatingDeleteBtn.className = open ? 'w-full rounded-lg px-3 py-2 text-left font-semibold bg-rose-600 text-white hover:bg-rose-700' : 'w-full rounded-lg px-3 py-2 text-left text-rose-600 hover:bg-rose-50';
     }
     function closeFloatingMenu() { activeMenuRow = null; deleteReasonOpenRow = null; deleteReasonInput.value = ''; deleteReasonError.classList.add('hidden'); floatingRowMenu.classList.add('hidden'); syncDeleteMenuState(); }
 
@@ -790,7 +826,7 @@
         if (activeMenuRow === rowNum && !floatingRowMenu.classList.contains('hidden')) { closeFloatingMenu(); return; }
         activeMenuRow = rowNum; if (deleteReasonOpenRow !== rowNum) { deleteReasonOpenRow = null; deleteReasonInput.value = ''; } syncDeleteMenuState();
         const rect = menuBtn.getBoundingClientRect(); floatingRowMenu.classList.remove('hidden');
-        const menuW = floatingRowMenu.offsetWidth || 224, menuH = floatingRowMenu.offsetHeight || 160;
+        const menuW = floatingRowMenu.offsetWidth || 224, menuH = floatingRowMenu.offsetHeight || 180;
         floatingRowMenu.style.left = Math.max(8, Math.min(window.innerWidth - menuW - 8, rect.right - menuW)) + 'px';
         floatingRowMenu.style.top = ((window.innerHeight - rect.bottom) < (menuH + 12) ? Math.max(8, rect.top - menuH - 4) : (rect.bottom + 4)) + 'px';
         return;
@@ -839,16 +875,12 @@
       setStatus('กำลังโหลดข้อมูล...', 'busy');
       try {
         const data = await jsonp(API_URL);
-        if (Array.isArray(data)) {
-          items = data; serverInLogs = []; serverOutLogs = [];
-        } else if (data && Array.isArray(data.items)) {
+        if (Array.isArray(data)) { items = data; serverInLogs = []; serverOutLogs = []; }
+        else if (data && Array.isArray(data.items)) {
           items = data.items;
           serverInLogs = Array.isArray(data.inLogs) ? data.inLogs : [];
           serverOutLogs = Array.isArray(data.outLogs) ? data.outLogs : [];
-        } else {
-          setStatus('ข้อมูลที่ได้จากเซิร์ฟเวอร์ไม่ตรงรูปแบบ', 'err');
-          return;
-        }
+        } else { setStatus('ข้อมูลที่ได้จากเซิร์ฟเวอร์ไม่ตรงรูปแบบ', 'err'); return; }
         syncTypeOptions(); renderTable(); setStatus('', 'idle');
       } catch (err) { setStatus('โหลดข้อมูลไม่สำเร็จ: ' + err.message, 'err'); }
     }
@@ -867,8 +899,8 @@
           const dupIndex = items.findIndex(x => makeGroupKey(x?.barcode, x?.type) === makeGroupKey(barcodeVal, selectedType));
           appendBarcodeHistory({ barcode: barcodeVal, name: nameVal, type: selectedType, qty: qtyVal, note: noteVal, merged: dupIndex >= 0 });
           if (dupIndex >= 0) { items[dupIndex] = { ...items[dupIndex], qty: normalizeQty(items[dupIndex].qty, 0) + qtyVal }; syncTypeOptions(); renderTable(); closeForm(); setStatus(`พบรหัสและชนิดเดียวกัน รวมเข้าแถวเดิมและเพิ่มจำนวน +${qtyVal} แล้ว`, 'ok'); }
-          else { closeForm(); setStatus('บันทึกแล้ว', 'ok'); }
-        } else { closeForm(); setStatus('อัปเดตแล้ว', 'ok'); }
+          else { closeForm(); setStatus('บันทึกเรียบร้อยแล้ว', 'ok'); }
+        } else { closeForm(); setStatus('อัปเดตเรียบร้อยแล้ว', 'ok'); }
         setTimeout(loadData, 2000);
       } catch (err) { setModalStatus('บันทึกไม่สำเร็จ: ' + err.message, 'err'); } finally { saveBtn.disabled = false; }
     });
@@ -888,7 +920,7 @@
     $('exportBtn').addEventListener('click', async () => {
       const btn = $('exportBtn');
       if (typeof XLSX === 'undefined') { setStatus('โหลดตัวสร้าง Excel ไม่สำเร็จ ลองรีเฟรชหน้า', 'err'); return; }
-      btn.disabled = true; setStatus('กำลังสร้างรายงาน...', 'busy');
+      btn.disabled = true; setStatus('กำลังสร้างรายงาน Excel...', 'busy');
       try {
         const [data, report] = await Promise.all([jsonp(API_URL), jsonp(API_URL + '?action=report')]);
         if (!Array.isArray(data) || !Array.isArray(report?.inLog)) throw new Error('สคริปต์ยังไม่ใช่เวอร์ชันใหม่');
@@ -909,113 +941,73 @@
         const stamp = [d.getFullYear(), d.getMonth() + 1, d.getDate()].map(n => String(n).padStart(2, '0')).join('-');
         XLSX.writeFile(book, `รายงานอุปกรณ์_${stamp}.xlsx`);
         setStatus('ดาวน์โหลดรายงานแล้ว', 'ok');
-      } catch (err) {
-        setStatus('สร้างรายงานไม่สำเร็จ: ' + err.message, 'err');
-      } finally {
-        btn.disabled = false;
-      }
+      } catch (err) { setStatus('สร้างรายงานไม่สำเร็จ: ' + err.message, 'err'); } finally { btn.disabled = false; }
     });
 
     syncTypeOptions(); renderTable(); loadData();
   </script>
-<script>
-  floatingEditBtn.classList.add('hidden');
-
-  const originalOpenDetail = openDetailModal;
-  openDetailModal = async function (rowNum) {
-    await originalOpenDetail(rowNum);
-    const body = $('detailGroupBody');
-    const head = body.closest('table').tHead.rows[0];
-    if (head.cells.length < 5) head.insertAdjacentHTML('beforeend', '<th class="p-2"></th>');
-
-    [...body.rows].forEach(tr => {
-      const isMain = Boolean(tr.cells[0].querySelector('span'));
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.textContent = 'แก้ไข';
-      btn.className = 'text-xs text-sky-700 border border-slate-300 rounded px-2 py-1';
-      btn.onclick = async () => {
-        if (!isMain) return editSubItem(rowNum, tr);
-        closeDetail();
-        await startEditRow(rowNum);
+  <script>
+    floatingEditBtn.classList.add('hidden');
+    const originalOpenDetail = openDetailModal;
+    openDetailModal = async function (rowNum) {
+      await originalOpenDetail(rowNum);
+      const body = $('detailGroupBody');
+      const head = body.closest('table').tHead.rows[0];
+      if (head.cells.length < 5) head.insertAdjacentHTML('beforeend', '<th class="p-2.5"></th>');
+      [...body.rows].forEach(tr => {
+        const isMain = Boolean(tr.cells[0].querySelector('span'));
+        const btn = document.createElement('button');
+        btn.type = 'button'; btn.textContent = 'แก้ไข';
+        btn.className = 'text-xs font-medium text-sky-700 bg-sky-50 border border-sky-200 rounded-lg px-2.5 py-1 hover:bg-sky-100';
+        btn.onclick = async () => { if (!isMain) return editSubItem(rowNum, tr); closeDetail(); await startEditRow(rowNum); };
+        tr.insertCell().appendChild(btn);
+      });
+    };
+    function editSubItem(rowNum, tr) {
+      const oldName = tr.cells[0].firstChild.textContent.trim();
+      const oldQty = Number(tr.cells[2].textContent);
+      const oldNote = tr.cells[3].textContent === '-' ? '' : tr.cells[3].textContent;
+      const makeInput = (cell, type, value) => {
+        const input = document.createElement('input');
+        input.type = type; input.value = value;
+        input.className = 'w-full min-w-0 border rounded-lg px-2 py-1 text-sm';
+        cell.replaceChildren(input); return input;
       };
-      tr.insertCell().appendChild(btn);
-    });
-  };
-
-  function editSubItem(rowNum, tr) {
-    const oldName = tr.cells[0].firstChild.textContent.trim();
-    const oldQty = Number(tr.cells[2].textContent);
-    const oldNote = tr.cells[3].textContent === '-' ? '' : tr.cells[3].textContent;
-
-    const makeInput = (cell, type, value) => {
-      const input = document.createElement('input');
-      input.type = type;
-      input.value = value;
-      input.className = 'w-full min-w-0 border rounded px-2 py-1 text-sm';
-      cell.replaceChildren(input);
-      return input;
-    };
-    const nameBox = makeInput(tr.cells[0], 'text', oldName);
-    const qtyBox = makeInput(tr.cells[2], 'number', oldQty);
-    const noteBox = makeInput(tr.cells[3], 'text', oldNote);
-    qtyBox.min = 1;
-
-    const save = document.createElement('button');
-    save.type = 'button';
-    save.textContent = 'บันทึก';
-    save.className = 'text-xs bg-sky-600 text-white rounded px-2 py-1 mr-1';
-    const cancel = document.createElement('button');
-    cancel.type = 'button';
-    cancel.textContent = 'ยกเลิก';
-    cancel.className = 'text-xs text-slate-500';
-    cancel.onclick = () => openDetailModal(rowNum);
-    tr.cells[4].replaceChildren(save, cancel);
-
-    save.onclick = async () => {
-      const name = nameBox.value.trim();
-      const qty = Math.floor(Number(qtyBox.value));
-      if (!name || !(qty >= 1)) { alert('กรอกชื่อ และจำนวนอย่างน้อย 1'); return; }
-      const item = items.find((x, i) => (x?.row || (i + 2)) === rowNum);
-      if (!item) return;
-      save.disabled = true;
-
-      const map = loadHistoryMap();
-      const key = normalizeBarcode(item.barcode);
-      const list = map[key] || [];
-      const same = h => normalizeKey(h.name || '-') === normalizeKey(oldName) &&
-                        normalizeKey(h.type) === normalizeKey(item.type);
-      const first = list.find(same);
-      if (!first) { alert('ไม่พบรายการนี้ในประวัติของเครื่องนี้'); return; }
-
-      if (qty !== oldQty) {
-        const total = normalizeQty(item.qty, 0) + qty - oldQty;
-        try {
-          await fetch(API_URL, {
-            method: 'POST', mode: 'no-cors',
-            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-            body: JSON.stringify({
-              action: 'update', row: rowNum, barcode: item.barcode, name: item.name,
-              qty: total, type: item.type, note: item.note,
-              images: item.driveIds || [], imageName: item.imageName || ''
-            })
-          });
-        } catch (err) {
-          alert('บันทึกไม่สำเร็จ: ' + err.message);
-          save.disabled = false;
-          return;
+      const nameBox = makeInput(tr.cells[0], 'text', oldName);
+      const qtyBox = makeInput(tr.cells[2], 'number', oldQty);
+      const noteBox = makeInput(tr.cells[3], 'text', oldNote);
+      qtyBox.min = 1;
+      const save = document.createElement('button');
+      save.type = 'button'; save.textContent = 'บันทึก';
+      save.className = 'text-xs bg-sky-600 text-white rounded-lg px-2.5 py-1 mr-1 font-medium';
+      const cancel = document.createElement('button');
+      cancel.type = 'button'; cancel.textContent = 'ยกเลิก';
+      cancel.className = 'text-xs text-slate-500';
+      cancel.onclick = () => openDetailModal(rowNum);
+      tr.cells[4].replaceChildren(save, cancel);
+      save.onclick = async () => {
+        const name = nameBox.value.trim(), qty = Math.floor(Number(qtyBox.value));
+        if (!name || !(qty >= 1)) { alert('กรอกชื่อ และจำนวนอย่างน้อย 1'); return; }
+        const item = items.find((x, i) => (x?.row || (i + 2)) === rowNum); if (!item) return;
+        save.disabled = true;
+        const map = loadHistoryMap(), key = normalizeBarcode(item.barcode), list = map[key] || [];
+        const same = h => normalizeKey(h.name || '-') === normalizeKey(oldName) && normalizeKey(h.type) === normalizeKey(item.type);
+        const first = list.find(same); if (!first) { alert('ไม่พบรายการนี้ในประวัติของเครื่องนี้'); return; }
+        if (qty !== oldQty) {
+          const total = normalizeQty(item.qty, 0) + qty - oldQty;
+          try {
+            await fetch(API_URL, {
+              method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+              body: JSON.stringify({ action: 'update', row: rowNum, barcode: item.barcode, name: item.name, qty: total, type: item.type, note: item.note, images: item.driveIds || [], imageName: item.imageName || '' })
+            });
+          } catch (err) { alert('บันทึกไม่สำเร็จ: ' + err.message); save.disabled = false; return; }
+          item.qty = total; setTimeout(loadData, 2000);
         }
-        item.qty = total;
-        setTimeout(loadData, 2000);
-      }
-
-      Object.assign(first, { name, qty, note: noteBox.value.trim() });
-      map[key] = list.filter(h => h === first || !same(h));
-      saveHistoryMap(map);
-      renderTable();
-      openDetailModal(rowNum);
-    };
-  }
-</script>
+        Object.assign(first, { name, qty, note: noteBox.value.trim() });
+        map[key] = list.filter(h => h === first || !same(h)); saveHistoryMap(map);
+        renderTable(); openDetailModal(rowNum);
+      };
+    }
+  </script>
 </body>
 </html>
