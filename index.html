@@ -651,7 +651,7 @@
 
     $('detailTypeBreakdown').addEventListener('click', (e) => {
       const btn = e.target.closest('[data-open-detail-row]'); if (!btn) return;
-      const targetRow = Number(btn.dataset.open-detail-row); if (targetRow) openDetailModal(targetRow);
+      const targetRow = Number(btn.dataset.openDetailRow); if (targetRow) openDetailModal(targetRow);
     });
 
     function setAttachments(list = []) {
@@ -709,8 +709,8 @@
       editingRow = rowNum; barcodeInput.value = item.barcode || ''; nameInput.value = item.name || ''; qtyInput.value = String(normalizeQty(item.qty, 1)); noteInput.value = item.note || '';
       syncTypeOptions(item.type || '');
       const names = String(item.imageName || '').split('|'); const ids = Array.isArray(item.driveIds) ? item.driveIds : [];
-      const loaded = await Promise.all(ids.map(async (id, n) => { try { return { data: await fetchDriveDataUrl(id), name: names[n] || '', fileId: id }; } catch { return null; } }));
-      setAttachments(loaded.filter(x => x && x.data));
+      const loaded = await Promise.all(ids.map(async (id, n) => { try { return { data: await fetchDriveDataUrl(id), name: names[n] || '', fileId: id }; } catch { return { data: '', name: names[n] || '', fileId: id }; } }));
+      setAttachments(loaded);
       formTitle.textContent = `แก้ไขรายการ (แถวที่ ${rowNum})`;
       formTargetInfo.textContent = `กำลังแก้ไขแถวที่ ${rowNum} · ${item.barcode || '-'} · ${item.name || '-'} · ชนิด: ${item.type || '-'} · คงเหลือ ${normalizeQty(item.qty, 1)} ชิ้น`;
       formTargetInfo.classList.remove('hidden');
@@ -859,5 +859,106 @@
 
     syncTypeOptions(); renderTable(); loadData();
   </script>
+<script>
+  // ส่วนเสริม: แก้ไขทีละรายการในหน้ารายละเอียด
+  floatingEditBtn.classList.add('hidden');
+
+  const originalOpenDetail = openDetailModal;
+  openDetailModal = async function (rowNum) {
+    await originalOpenDetail(rowNum);
+    const body = $('detailGroupBody');
+    const head = body.closest('table').tHead.rows[0];
+    if (head.cells.length < 5) head.insertAdjacentHTML('beforeend', '<th class="p-2"></th>');
+
+    [...body.rows].forEach(tr => {
+      const isMain = Boolean(tr.cells[0].querySelector('span'));
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.textContent = 'แก้ไข';
+      btn.className = 'text-xs text-sky-700 border border-slate-300 rounded px-2 py-1';
+      btn.onclick = async () => {
+        if (!isMain) return editSubItem(rowNum, tr);
+        closeDetail();                 // รายการหลัก: เปิดฟอร์มแก้ไขเต็ม
+        await startEditRow(rowNum);
+      };
+      tr.insertCell().appendChild(btn);
+    });
+  };
+
+  function editSubItem(rowNum, tr) {
+    const oldName = tr.cells[0].firstChild.textContent.trim();
+    const oldQty = Number(tr.cells[2].textContent);
+    const oldNote = tr.cells[3].textContent === '-' ? '' : tr.cells[3].textContent;
+
+    const makeInput = (cell, type, value) => {
+      const input = document.createElement('input');
+      input.type = type;
+      input.value = value;
+      input.className = 'w-full min-w-0 border rounded px-2 py-1 text-sm';
+      cell.replaceChildren(input);
+      return input;
+    };
+    const nameBox = makeInput(tr.cells[0], 'text', oldName);
+    const qtyBox = makeInput(tr.cells[2], 'number', oldQty);
+    const noteBox = makeInput(tr.cells[3], 'text', oldNote);
+    qtyBox.min = 1;
+
+    const save = document.createElement('button');
+    save.type = 'button';
+    save.textContent = 'บันทึก';
+    save.className = 'text-xs bg-sky-600 text-white rounded px-2 py-1 mr-1';
+    const cancel = document.createElement('button');
+    cancel.type = 'button';
+    cancel.textContent = 'ยกเลิก';
+    cancel.className = 'text-xs text-slate-500';
+    cancel.onclick = () => openDetailModal(rowNum);
+    tr.cells[4].replaceChildren(save, cancel);
+
+    save.onclick = async () => {
+      const name = nameBox.value.trim();
+      const qty = Math.floor(Number(qtyBox.value));
+      if (!name || !(qty >= 1)) { alert('กรอกชื่อ และจำนวนอย่างน้อย 1'); return; }
+      const item = items.find((x, i) => (x?.row || (i + 2)) === rowNum);
+      if (!item) return;
+      save.disabled = true;
+
+      const map = loadHistoryMap();
+      const key = normalizeBarcode(item.barcode);
+      const list = map[key] || [];
+      const same = h => normalizeKey(h.name || '-') === normalizeKey(oldName) &&
+                        normalizeKey(h.type) === normalizeKey(item.type);
+      const first = list.find(same);
+      if (!first) { alert('ไม่พบรายการนี้ในประวัติของเครื่องนี้'); return; }
+
+      // ถ้าจำนวนเปลี่ยน ให้ปรับยอดรวมในชีตด้วย
+      if (qty !== oldQty) {
+        const total = normalizeQty(item.qty, 1) + qty - oldQty;
+        try {
+          await fetch(API_URL, {
+            method: 'POST', mode: 'no-cors',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({
+              action: 'update', row: rowNum, barcode: item.barcode, name: item.name,
+              qty: total, type: item.type, note: item.note,
+              images: item.driveIds || [], imageName: item.imageName || ''
+            })
+          });
+        } catch (err) {
+          alert('บันทึกไม่สำเร็จ: ' + err.message);
+          save.disabled = false;
+          return;
+        }
+        item.qty = total;
+        setTimeout(loadData, 2000);
+      }
+
+      Object.assign(first, { name, qty, note: noteBox.value.trim() });
+      map[key] = list.filter(h => h === first || !same(h));
+      saveHistoryMap(map);
+      renderTable();
+      openDetailModal(rowNum);
+    };
+  }
+</script>
 </body>
 </html>
