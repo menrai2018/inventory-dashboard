@@ -15,29 +15,12 @@
       --line:#cbd5e1;
       --text:#0f172a;
       --muted:#64748b;
-      --accent:#0f172a;
     }
-    body {
-      font-family:'IBM Plex Sans Thai',sans-serif;
-      background:var(--bg);
-      color:var(--text);
-    }
-    .panel {
-      background:var(--panel);
-      border:1px solid var(--line);
-      box-shadow:0 8px 24px rgba(15,23,42,.05);
-    }
+    body { font-family:'IBM Plex Sans Thai',sans-serif; background:var(--bg); color:var(--text); }
+    .panel { background:var(--panel); border:1px solid var(--line); box-shadow:0 8px 24px rgba(15,23,42,.05); }
     .num-col { font-variant-numeric:tabular-nums; }
-    input[type=text], input[type=number], select {
-      background:var(--field);
-      border-color:var(--line);
-      color:var(--text);
-    }
-    input:focus, select:focus {
-      outline:none;
-      border-color:#0284c7;
-      box-shadow:0 0 0 3px rgba(2,132,199,.14);
-    }
+    input[type=text], input[type=number], select { background:var(--field); border-color:var(--line); color:var(--text); }
+    input:focus, select:focus { outline:none; border-color:#0284c7; box-shadow:0 0 0 3px rgba(2,132,199,.14); }
   </style>
 </head>
 <body class="min-h-screen p-4">
@@ -48,12 +31,8 @@
         <h1 class="text-lg font-bold text-slate-900">เบิกอุปกรณ์</h1>
       </div>
       <div class="flex items-center gap-2">
-        <button id="reloadBtn" type="button" class="px-3 py-1.5 text-sm rounded-lg border border-slate-300 bg-slate-50 hover:bg-slate-100">
-          รีเฟรชสต็อก
-        </button>
-        <a href="index.html" class="px-3 py-1.5 text-sm rounded-lg bg-slate-900 text-white hover:bg-slate-800">
-          ไปหน้า Dashboard
-        </a>
+        <button id="reloadBtn" type="button" class="px-3 py-1.5 text-sm rounded-lg border border-slate-300 bg-slate-50 hover:bg-slate-100">รีเฟรชสต็อก</button>
+        <a href="index.html" class="px-3 py-1.5 text-sm rounded-lg bg-slate-900 text-white hover:bg-slate-800">ไปหน้า Dashboard</a>
       </div>
     </header>
 
@@ -61,62 +40,33 @@
 
     <form id="withdrawForm" class="panel rounded-xl p-5 space-y-4">
       <div class="space-y-1.5">
-        <label for="pickerSearch" class="block text-sm font-semibold text-slate-800">
-          1. ค้นหาหรือเลือกรายการที่ต้องการเบิก
-        </label>
-        <input
-          id="pickerSearch"
-          type="text"
-          placeholder="พิมพ์รหัสอุปกรณ์ ชื่อ หรือชนิด..."
-          class="w-full border rounded-lg px-3 py-2 text-sm"
-        />
-        <select
-          id="itemSelect"
-          size="6"
-          aria-label="รายการอุปกรณ์ในคลัง"
-          class="w-full border rounded-lg p-1.5 text-sm bg-white"
-        ></select>
+        <div class="flex items-center justify-between gap-2">
+          <label for="pickerSearch" class="block text-sm font-semibold text-slate-800">1. รายการที่ต้องการเบิก</label>
+          <div class="flex items-center gap-2">
+            <span id="lockBadge" class="hidden rounded bg-slate-900 text-white text-[11px] font-medium px-2 py-0.5"></span>
+            <button id="unlockBtn" type="button" class="hidden text-xs text-sky-700 hover:underline">ปลดล็อกเพื่อเปลี่ยนรายการ</button>
+          </div>
+        </div>
+        <div id="pickerControls" class="space-y-1.5">
+          <input id="pickerSearch" type="text" placeholder="พิมพ์รหัสอุปกรณ์ ชื่อ หรือชนิด..." class="w-full border rounded-lg px-3 py-2 text-sm" />
+          <select id="itemSelect" size="6" aria-label="รายการอุปกรณ์ในคลัง" class="w-full border rounded-lg p-1.5 text-sm bg-white"></select>
+        </div>
       </div>
 
       <div class="grid grid-cols-2 sm:grid-cols-4 border border-slate-300 rounded-lg overflow-hidden divide-y sm:divide-y-0 sm:divide-x divide-slate-300 bg-slate-50 text-sm">
-        <div class="p-3">
-          <div class="text-[11px] text-slate-500">รหัสอุปกรณ์</div>
-          <div id="selBarcode" class="font-semibold text-slate-900 mt-0.5 break-all">-</div>
-        </div>
-        <div class="p-3">
-          <div class="text-[11px] text-slate-500">ชื่ออุปกรณ์</div>
-          <div id="selName" class="font-medium text-slate-900 mt-0.5 break-words">-</div>
-        </div>
-        <div class="p-3">
-          <div class="text-[11px] text-slate-500">ชนิด</div>
-          <div id="selType" class="text-slate-700 mt-0.5">-</div>
-        </div>
-        <div class="p-3">
-          <div class="text-[11px] text-slate-500">คงเหลือในคลัง</div>
-          <div id="selQty" class="font-bold text-emerald-700 mt-0.5 num-col">0 ชิ้น</div>
-        </div>
+        <div class="p-3"><div class="text-[11px] text-slate-500">รหัสอุปกรณ์</div><div id="selBarcode" class="font-semibold text-slate-900 mt-0.5 break-all">-</div></div>
+        <div class="p-3"><div class="text-[11px] text-slate-500">ชื่ออุปกรณ์</div><div id="selName" class="font-medium text-slate-900 mt-0.5 break-words">-</div></div>
+        <div class="p-3"><div class="text-[11px] text-slate-500">ชนิด</div><div id="selType" class="text-slate-700 mt-0.5">-</div></div>
+        <div class="p-3"><div class="text-[11px] text-slate-500">คงเหลือในคลัง</div><div id="selQty" class="font-bold text-emerald-700 mt-0.5 num-col">0 ชิ้น</div></div>
       </div>
 
       <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-        <div>
-          <label for="borrower" class="block text-xs font-semibold text-slate-700 mb-1">ผู้เบิก *</label>
-          <input id="borrower" type="text" required placeholder="ชื่อ-นามสกุล" class="w-full border rounded-lg px-3 py-2 text-sm" />
-        </div>
-        <div>
-          <label for="withdrawQty" class="block text-xs font-semibold text-slate-700 mb-1">จำนวนที่เบิก *</label>
-          <input id="withdrawQty" type="number" min="1" value="1" required class="w-full border rounded-lg px-3 py-2 text-sm num-col" />
-        </div>
-        <div>
-          <label for="withdrawNote" class="block text-xs font-semibold text-slate-700 mb-1">แผนก / หมายเหตุ</label>
-          <input id="withdrawNote" type="text" placeholder="เช่น ฝ่ายซ่อมบำรุง / งานด่วน" class="w-full border rounded-lg px-3 py-2 text-sm" />
-        </div>
+        <div><label for="borrower" class="block text-xs font-semibold text-slate-700 mb-1">ผู้เบิก *</label><input id="borrower" type="text" required placeholder="ชื่อ-นามสกุล" class="w-full border rounded-lg px-3 py-2 text-sm" /></div>
+        <div><label for="withdrawQty" class="block text-xs font-semibold text-slate-700 mb-1">จำนวนที่เบิก *</label><input id="withdrawQty" type="number" min="1" value="1" required class="w-full border rounded-lg px-3 py-2 text-sm num-col" /></div>
+        <div><label for="withdrawNote" class="block text-xs font-semibold text-slate-700 mb-1">แผนก / หมายเหตุ</label><input id="withdrawNote" type="text" placeholder="เช่น ฝ่ายซ่อมบำรุง / งานด่วน" class="w-full border rounded-lg px-3 py-2 text-sm" /></div>
       </div>
 
-      <button
-        id="submitBtn"
-        type="submit"
-        class="w-full py-2.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white font-semibold text-sm disabled:opacity-50 disabled:cursor-not-allowed"
-      >
+      <button id="submitBtn" type="submit" class="w-full py-2.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white font-semibold text-sm disabled:opacity-50 disabled:cursor-not-allowed">
         ยืนยันการเบิกและตัดสต็อก
       </button>
     </form>
@@ -133,102 +83,141 @@
   <script>
     const API_URL = 'https://script.google.com/macros/s/AKfycbzpFsh4JkOIkTlNQW0aFoh1RcCXNXI1PY82FcXqp3CjIU9YmAnRb8UR1gKI61sXlWoD8Q/exec';
     const RECENT_KEY = 'dashboard_withdraw_recent_v1';
+    const urlParams = new URLSearchParams(window.location.search);
+    const preselectedRow = Number(urlParams.get('row') || 0);
+    const preselectedBarcode = (urlParams.get('barcode') || '').trim().toLowerCase();
+    const preselectedType = (urlParams.get('type') || '').trim().toLowerCase();
 
+    let isLockedToRow = preselectedRow >= 2;
     let stock = [];
     const $ = id => document.getElementById(id);
 
     function escapeHtml(str) {
-      return String(str || '').replace(/[&<>"']/g, m => ({
-        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
-      }[m]));
+      return String(str || '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
     }
-
     function showBanner(msg, mode = 'info') {
       const el = $('banner');
-      if (!msg) {
-        el.classList.add('hidden');
-        el.textContent = '';
-        return;
-      }
-      const styles = {
-        info: 'bg-sky-50 border-sky-300 text-sky-900',
-        ok: 'bg-emerald-50 border-emerald-300 text-emerald-900',
-        err: 'bg-rose-50 border-rose-300 text-rose-900'
-      };
-      el.className = `rounded-lg border px-4 py-2.5 text-sm font-medium ${styles[mode] \vert{}\vert{} styles.info}`; el.textContent = msg; }  function jsonp(url, timeoutMs = 25000) { return new Promise((resolve, reject) => { const cb = 'cb_' + Date.now() + '_' + Math.floor(Math.random() * 999); const s = document.createElement('script'); const t = setTimeout(() => { cleanup(); reject(new Error('timeout')); }, timeoutMs); function cleanup() { clearTimeout(t); delete window[cb]; s.remove(); } window[cb] = d => { cleanup(); resolve(d); }; s.src = url + (url.includes('?') ? '&' : '?') + 'callback=' + cb; s.onerror = () => { cleanup(); reject(new Error('load failed')); }; document.body.appendChild(s); }); }  function getSelectedItem() { const row = Number($('itemSelect').value); return stock.find(x => Number(x.row) === row) \vert{}\vert{} null; }  function syncSelectedCard() { const item = getSelectedItem(); $('selBarcode').textContent = item?.barcode \vert{}\vert{} '-'; $('selName').textContent = item?.name \vert{}\vert{} '-'; $('selType').textContent = item?.type \vert{}\vert{} 'ไม่ระบุชนิด'; const qty = Math.max(0, Number(item?.qty \vert{}\vert{} 0)); $('selQty').textContent = `${qty} ชิ้น`;
-      $('withdrawQty').max = String(Math.max(1, qty));
-      if (Number($('withdrawQty').value || 1) > qty && qty > 0) {
-        $('withdrawQty').value = String(qty);
-      }
-      $('submitBtn').disabled = !item || qty <= 0;
+      if (!msg) { el.classList.add('hidden'); el.textContent = ''; return; }
+      const styles = { info: 'bg-sky-50 border-sky-300 text-sky-900', ok: 'bg-emerald-50 border-emerald-300 text-emerald-900', err: 'bg-rose-50 border-rose-300 text-rose-900' };
+      el.className = `rounded-lg border px-4 py-2.5 text-sm font-medium ${styles[mode] || styles.info}`;
+      el.textContent = msg;
     }
-
+    function jsonp(url, timeoutMs = 25000) {
+      return new Promise((resolve, reject) => {
+        const cb = 'cb_' + Date.now() + '_' + Math.floor(Math.random() * 999);
+        const s = document.createElement('script');
+        const t = setTimeout(() => { cleanup(); reject(new Error('timeout')); }, timeoutMs);
+        function cleanup() { clearTimeout(t); delete window[cb]; s.remove(); }
+        window[cb] = d => { cleanup(); resolve(d); };
+        s.src = url + (url.includes('?') ? '&' : '?') + 'callback=' + cb;
+        s.onerror = () => { cleanup(); reject(new Error('load failed')); };
+        document.body.appendChild(s);
+      });
+    }
+    function getSelectedItem() {
+      const row = Number($('itemSelect').value);
+      return stock.find(x => Number(x.row) === row) || null;
+    }
+    function syncLockUI() {
+      const item = getSelectedItem();
+      $('pickerControls').classList.toggle('hidden', isLockedToRow && Boolean(item));
+      $('unlockBtn').classList.toggle('hidden', !isLockedToRow);
+      if (isLockedToRow && item) {
+        $('lockBadge').textContent = `ล็อกแถวที่ ${item.row}`;
+        $('lockBadge').classList.remove('hidden');
+      } else {
+        $('lockBadge').classList.add('hidden');
+      }
+    }
+    function syncSelectedCard() {
+      const item = getSelectedItem();
+      $('selBarcode').textContent = item?.barcode || '-';
+      $('selName').textContent = item?.name || '-';
+      $('selType').textContent = item?.type || 'ไม่ระบุชนิด';
+      const qty = Math.max(0, Number(item?.qty || 0));
+      $('selQty').textContent = `${qty} ชิ้น`;
+      $('withdrawQty').max = String(Math.max(1, qty));
+      if (Number($('withdrawQty').value || 1) > qty && qty > 0) $('withdrawQty').value = String(qty);
+      $('submitBtn').disabled = !item || qty <= 0;
+      syncLockUI();
+    }
     function renderSelect() {
       const q = ($('pickerSearch').value || '').trim().toLowerCase();
-      const filtered = stock.filter(i =>
-        [i.barcode, i.name, i.type, i.note].some(v => String(v || '').toLowerCase().includes(q))
-      );
+      const filtered = stock.filter(i => [i.barcode, i.name, i.type, i.note].some(v => String(v || '').toLowerCase().includes(q)));
       const prev = $('itemSelect').value;
       $('itemSelect').innerHTML = filtered.length
-        ? filtered.map(i =>
-            `<option value="${escapeHtml(i.row)}">${escapeHtml(i.barcode)} —${escapeHtml(i.name)} (${escapeHtml(i.type \vert{}\vert{} '-')}) [คงเหลือ ${Number(i.qty || 0)}]</option>`
-          ).join('')
+        ? filtered.map(i => `<option value="${escapeHtml(i.row)}">แถว ${escapeHtml(i.row)} · ${escapeHtml(i.barcode)} — ${escapeHtml(i.name)} (${escapeHtml(i.type || '-')}) [คงเหลือ ${Number(i.qty || 0)}]</option>`).join('')
         : `<option value="" disabled>ไม่พบรายการที่ค้นหา</option>`;
 
-      if (filtered.some(i => String(i.row) === prev)) $('itemSelect').value = prev;
+      const matchedByRow = isLockedToRow ? stock.find(i => Number(i.row) === preselectedRow) : null;
+      const matchedPre = filtered.find(i =>
+        preselectedBarcode &&
+        String(i.barcode || '').trim().toLowerCase() === preselectedBarcode &&
+        (!preselectedType || String(i.type || '').trim().toLowerCase() === preselectedType)
+      );
+
+      if (matchedByRow) $('itemSelect').value = String(matchedByRow.row);
+      else if (matchedPre) $('itemSelect').value = String(matchedPre.row);
+      else if (filtered.some(i => String(i.row) === prev)) $('itemSelect').value = prev;
       else if (filtered[0]) $('itemSelect').value = String(filtered[0].row);
       syncSelectedCard();
     }
-
     function loadRecent() {
-      try {
-        const list = JSON.parse(localStorage.getItem(RECENT_KEY) || '[]');
-        return Array.isArray(list) ? list : [];
-      } catch { return []; }
+      try { const list = JSON.parse(localStorage.getItem(RECENT_KEY) || '[]'); return Array.isArray(list) ? list : []; }
+      catch { return []; }
     }
-
     function renderRecent() {
-      const list = loadRecent();
-      $('recentCount').textContent = `${list.length} รายการ`;
+      const list = loadRecent(); $('recentCount').textContent = `${list.length} รายการ`;
       $('recentList').innerHTML = list.length
-        ? list.slice(0, 10).map(r => `
-            <div class="py-2 flex items-center justify-between gap-2">
-              <div class="min-w-0">
-                <span class="font-semibold text-slate-900">${escapeHtml(r.barcode)}</span> ·${escapeHtml(r.name)}
-                <div class="text-slate-500 truncate">ผู้เบิก: ${escapeHtml(r.borrower)}${r.note ? ' · ' + escapeHtml(r.note) : ''}</div>
-              </div>
-              <div class="text-right num-col shrink-0">
-                <div class="font-semibold text-rose-700">-${Number(r.qty || 0)}</div>
-                <div class="text-[11px] text-slate-400">${escapeHtml(r.at || '')}</div>
-              </div>
-            </div>`).join('')
+        ? list.slice(0, 10).map(r => `<div class="py-2 flex items-center justify-between gap-2"><div class="min-w-0"><span class="font-semibold text-slate-900">${escapeHtml(r.barcode)}</span> · ${escapeHtml(r.name)}<div class="text-slate-500 truncate">ผู้เบิก: ${escapeHtml(r.borrower)}${r.note ? ' · ' + escapeHtml(r.note) : ''}</div></div><div class="text-right num-col shrink-0"><div class="font-semibold text-rose-700">-${Number(r.qty || 0)}</div><div class="text-[11px] text-slate-400">${escapeHtml(r.at || '')}</div></div></div>`).join('')
         : `<div class="py-3 text-center text-slate-400">ยังไม่มีรายการเบิกในเครื่องนี้</div>`;
     }
-
     async function loadStock() {
       showBanner('กำลังโหลดรายการอุปกรณ์...', 'info');
       try {
         const data = await jsonp(API_URL);
         stock = Array.isArray(data) ? data : [];
+        if (isLockedToRow && !stock.some(i => Number(i.row) === preselectedRow)) {
+          isLockedToRow = false;
+        }
         renderSelect();
         showBanner('');
       } catch (err) {
         showBanner('โหลดสต็อกไม่สำเร็จ: ' + err.message, 'err');
       }
     }
-
+    $('unlockBtn').addEventListener('click', () => {
+      isLockedToRow = false;
+      syncLockUI();
+      $('pickerSearch').focus();
+    });
     $('pickerSearch').addEventListener('input', renderSelect);
     $('itemSelect').addEventListener('change', syncSelectedCard);
     $('reloadBtn').addEventListener('click', loadStock);
 
     $('withdrawForm').addEventListener('submit', async (e) => {
       e.preventDefault();
-      const item = getSelectedItem();
-      const borrower = $('borrower').value.trim();
-      const qty = Math.floor(Number($('withdrawQty').value || 0));
-      const note = $('withdrawNote').value.trim();
+      const item = getSelectedItem(), borrower = $('borrower').value.trim(), qty = Math.floor(Number($('withdrawQty').value || 0)), note = $('withdrawNote').value.trim();
       if (!item || !borrower || qty < 1) return;
-
       const available = Number(item.qty || 0);
-      if (qty > available) {
-        showBanner(`จำนวนเบิกเกินคงเหลือ (คงเหลือ ${available
+      if (qty > available) { showBanner(`จำนวนเบิกเกินคงเหลือ (คงเหลือ ${available} ชิ้น)`, 'err'); return; }
+      $('submitBtn').disabled = true; showBanner('กำลังบันทึกการเบิก...', 'info');
+      try {
+        await fetch(API_URL, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'checkout', row: item.row, barcode: item.barcode, name: item.name, type: item.type, qty, borrower, note }) });
+        item.qty = Math.max(0, available - qty);
+        const recent = loadRecent(); recent.unshift({ barcode: item.barcode, name: item.name, borrower, note, qty, at: new Date().toLocaleString('th-TH') });
+        localStorage.setItem(RECENT_KEY, JSON.stringify(recent.slice(0, 30)));
+        renderSelect(); renderRecent(); $('withdrawQty').value = '1'; $('withdrawNote').value = '';
+        showBanner(`เบิก "${item.name}" (แถวที่ ${item.row}) จำนวน ${qty} ชิ้นเรียบร้อยแล้ว`, 'ok');
+        setTimeout(loadStock, 2000);
+      } catch (err) {
+        showBanner('บันทึกการเบิกไม่สำเร็จ: ' + err.message, 'err');
+      } finally {
+        syncSelectedCard();
+      }
+    });
+
+    renderRecent(); loadStock();
+  </script>
+</body>
+</html>
