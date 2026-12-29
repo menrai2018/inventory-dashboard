@@ -28,9 +28,9 @@
       background-attachment:fixed;
     }
     .panel {
-      background:rgba(255,255,255,.94);
+      background:rgba(255,255,255,.96);
       backdrop-filter:blur(8px);
-      border:1px solid rgba(226,232,240,.9);
+      border:1px solid rgba(226,232,240,.95);
       box-shadow:0 10px 30px rgba(14,165,233,.07), 0 2px 6px rgba(15,23,42,.03);
     }
     .num-col { font-variant-numeric:tabular-nums; }
@@ -76,38 +76,43 @@
 
     <!-- Form -->
     <form id="withdrawForm" class="panel rounded-2xl p-5 md:p-6 space-y-5">
-      <div class="space-y-2">
-        <div class="flex items-center justify-between gap-2">
-          <label for="pickerSearch" class="block text-sm font-bold text-slate-800">1. เลือกรายการที่ต้องการเบิก</label>
+      <div class="space-y-2.5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <label for="itemSelect" class="block text-sm font-bold text-slate-800">1. เลือกรายการที่ต้องการเบิก</label>
           <div class="flex items-center gap-2">
-            <span id="lockBadge" class="hidden rounded-full bg-sky-100 border border-sky-200 text-sky-800 text-xs font-semibold px-2.5 py-0.5"></span>
-            <button id="unlockBtn" type="button" class="hidden text-xs font-semibold text-sky-600 hover:underline">ปลดล็อกเพื่อเปลี่ยนรายการ</button>
+            <span id="lockBadge" class="hidden rounded-full bg-sky-100 border border-sky-200 text-sky-800 text-xs font-semibold px-3 py-1 whitespace-nowrap"></span>
+            <button id="unlockBtn" type="button" class="hidden rounded-xl border border-sky-200 bg-sky-50 hover:bg-sky-100 text-sky-700 text-xs font-semibold px-3 py-1.5 whitespace-nowrap">
+              🔓 เปลี่ยนรายการ
+            </button>
           </div>
         </div>
-        <div id="pickerControls" class="space-y-2">
-          <div class="relative">
-            <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400">🔍</span>
-            <input id="pickerSearch" type="text" placeholder="พิมพ์รหัสอุปกรณ์ ชื่อ หรือชนิด..." class="w-full border rounded-xl pl-10 pr-3.5 py-2.5 text-sm" />
+
+        <div id="pickerControls" class="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
+          <div class="relative sm:col-span-5">
+            <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none">🔍</span>
+            <input id="pickerSearch" type="text" placeholder="กรองรหัส / ชื่อ / ชนิด..." class="w-full border rounded-xl pl-10 pr-3.5 py-2.5 text-sm" />
           </div>
-          <select id="itemSelect" size="6" aria-label="รายการอุปกรณ์ในคลัง" class="w-full border rounded-xl p-2 text-sm bg-white"></select>
+          <div class="sm:col-span-7">
+            <select id="itemSelect" size="1" aria-label="รายการอุปกรณ์ในคลัง" class="w-full border rounded-xl px-3.5 py-2.5 text-sm font-medium bg-white"></select>
+          </div>
         </div>
       </div>
 
       <!-- Selected Item Info -->
-      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-sm">
-        <div class="rounded-xl border border-sky-100 bg-sky-50/70 p-3">
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 text-sm">
+        <div class="rounded-xl border border-sky-100 bg-sky-50/70 p-3.5 min-w-0">
           <div class="text-xs text-sky-700">รหัสอุปกรณ์</div>
-          <div id="selBarcode" class="font-bold text-sky-900 mt-0.5 break-all">-</div>
+          <div id="selBarcode" class="font-bold text-sky-900 mt-1 text-[13px] whitespace-nowrap overflow-x-auto num-col">-</div>
         </div>
-        <div class="rounded-xl border border-slate-200 bg-slate-50 p-3">
+        <div class="rounded-xl border border-slate-200 bg-slate-50 p-3.5 min-w-0">
           <div class="text-xs text-slate-500">ชื่ออุปกรณ์</div>
-          <div id="selName" class="font-semibold text-slate-900 mt-0.5 break-words">-</div>
+          <div id="selName" class="font-semibold text-slate-900 mt-1 truncate" title="">-</div>
         </div>
-        <div class="rounded-xl border border-indigo-100 bg-indigo-50/70 p-3">
+        <div class="rounded-xl border border-indigo-100 bg-indigo-50/70 p-3.5 min-w-0">
           <div class="text-xs text-indigo-700">ชนิด</div>
-          <div id="selType" class="font-semibold text-indigo-900 mt-0.5">-</div>
+          <div id="selType" class="font-semibold text-indigo-900 mt-1 truncate">-</div>
         </div>
-        <div class="rounded-xl border border-emerald-200 bg-emerald-50 p-3">
+        <div class="rounded-xl border border-emerald-200 bg-emerald-50 p-3.5 min-w-0">
           <div class="text-xs text-emerald-700">คงเหลือในคลัง</div>
           <div id="selQty" class="font-bold text-emerald-700 text-base mt-0.5 num-col">0 ชิ้น</div>
         </div>
@@ -205,8 +210,12 @@
     }
     function syncSelectedCard() {
       const item = getSelectedItem();
-      $('selBarcode').textContent = item?.barcode || '-';
-      $('selName').textContent = item?.name || '-';
+      const barcode = item?.barcode || '-';
+      const name = item?.name || '-';
+      $('selBarcode').textContent = barcode;
+      $('selBarcode').title = barcode;
+      $('selName').textContent = name;
+      $('selName').title = name;
       $('selType').textContent = item?.type || 'ไม่ระบุชนิด';
       const qty = Math.max(0, Number(item?.qty || 0));
       $('selQty').textContent = `${qty} ชิ้น`;
@@ -223,7 +232,7 @@
       );
       const prev = $('itemSelect').value;
       $('itemSelect').innerHTML = filtered.length
-        ? filtered.map(i => `<option value="${escapeHtml(i.row)}" class="py-1.5 px-2 rounded-lg">แถว ${escapeHtml(i.row)} · ${escapeHtml(i.barcode)} — ${escapeHtml(i.name)} (${escapeHtml(i.type || '-')}) [คงเหลือ ${Number(i.qty || 0)}]</option>`).join('')
+        ? filtered.map(i => `<option value="${escapeHtml(i.row)}">แถว ${escapeHtml(i.row)} · ${escapeHtml(i.barcode)} — ${escapeHtml(i.name)} (เหลือ ${Number(i.qty || 0)})</option>`).join('')
         : `<option value="" disabled>ไม่มีรายการที่มียอดคงเหลือ</option>`;
 
       const matchedByRow = isLockedToRow ? filtered.find(i => Number(i.row) === preselectedRow) : null;
@@ -267,10 +276,13 @@
     $('unlockBtn').addEventListener('click', () => {
       isLockedToRow = false;
       syncLockUI();
-      $('pickerSearch').focus();
+      $('itemSelect').focus();
     });
     $('pickerSearch').addEventListener('input', renderSelect);
-    $('itemSelect').addEventListener('change', syncSelectedCard);
+    $('itemSelect').addEventListener('change', () => {
+      syncSelectedCard();
+      $('itemSelect').blur();
+    });
     $('reloadBtn').addEventListener('click', loadStock);
 
     async function exportWithdrawExcel() {
@@ -343,3 +355,4 @@
   </script>
 </body>
 </html>
+```[cite: 5, 6, 7]
