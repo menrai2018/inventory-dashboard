@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>ระบบเบิกอุปกรณ์</title>
   <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <style>
     :root {
@@ -72,9 +73,14 @@
     </form>
 
     <section class="panel rounded-xl p-4 space-y-2">
-      <div class="flex items-center justify-between border-b border-slate-200 pb-2">
+      <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-2">
         <h2 class="text-sm font-semibold text-slate-800">รายการเบิกล่าสุด (ในเครื่องนี้)</h2>
-        <span id="recentCount" class="text-xs text-slate-500 num-col">0 รายการ</span>
+        <div class="flex items-center gap-2">
+          <span id="recentCount" class="text-xs text-slate-500 num-col">0 รายการ</span>
+          <button id="exportWithdrawBtn" type="button" class="px-3 py-1 text-xs font-medium rounded-lg bg-emerald-600 text-white hover:bg-emerald-700 disabled:opacity-50 disabled:cursor-wait">
+            Export Excel
+          </button>
+        </div>
       </div>
       <div id="recentList" class="divide-y divide-slate-200 text-xs"></div>
     </section>
@@ -198,6 +204,47 @@
     $('pickerSearch').addEventListener('input', renderSelect);
     $('itemSelect').addEventListener('change', syncSelectedCard);
     $('reloadBtn').addEventListener('click', loadStock);
+
+    $('exportWithdrawBtn').addEventListener('click', async () => {
+      const btn = $('exportWithdrawBtn');
+      if (typeof XLSX === 'undefined') {
+        showBanner('โหลดตัวสร้าง Excel ไม่สำเร็จ ลองรีเฟรชหน้า', 'err');
+        return;
+      }
+      btn.disabled = true;
+      showBanner('กำลังสร้างไฟล์ Excel ใบเบิก...', 'info');
+      try {
+        let rows = [];
+        try {
+          const report = await jsonp(API_URL + '?action=report');
+          if (Array.isArray(report?.outLog) && report.outLog.length) {
+            rows = report.outLog;
+          }
+        } catch {}
+
+        if (!rows.length) {
+          const localList = loadRecent();
+          rows = [
+            ['รหัสอุปกรณ์', 'ชื่ออุปกรณ์', 'จำนวนที่เบิก', 'ผู้เบิก', 'แผนก/หมายเหตุ', 'วัน-เวลา'],
+            ...localList.map(r => [r.barcode || '', r.name || '', Number(r.qty || 0), r.borrower || '', r.note || '', r.at || ''])
+          ];
+        }
+
+        const book = XLSX.utils.book_new();
+        const sheet = XLSX.utils.aoa_to_sheet(rows.length ? rows : [['ไม่มีข้อมูลการเบิก']]);
+        sheet['!cols'] = (rows[0] || ['']).map(() => ({ wch: 20 }));
+        XLSX.utils.book_append_sheet(book, sheet, 'ประวัติเบิกออก');
+
+        const d = new Date();
+        const stamp = [d.getFullYear(), d.getMonth() + 1, d.getDate()].map(n => String(n).padStart(2, '0')).join('-');
+        XLSX.writeFile(book, `ใบเบิกอุปกรณ์_${stamp}.xlsx`);
+        showBanner('ดาวน์โหลดไฟล์ Excel ใบเบิกแล้ว', 'ok');
+      } catch (err) {
+        showBanner('Export Excel ไม่สำเร็จ: ' + err.message, 'err');
+      } finally {
+        btn.disabled = false;
+      }
+    });
 
     $('withdrawForm').addEventListener('submit', async (e) => {
       e.preventDefault();
