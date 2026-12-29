@@ -24,8 +24,8 @@
       box-shadow:0 16px 40px rgba(2,8,20,.45), inset 0 1px 0 rgba(186,230,253,.08); }
     .stat-card { transition:transform .15s, border-color .2s; }
     .stat-card:hover { transform:translateY(-2px); border-color:rgba(56,189,248,.55); }
-    input[type=text], select { background:var(--field); border-color:var(--line); color:var(--text); font-family:inherit; transition:border-color .2s, box-shadow .2s; }
-    input[type=text]:focus, select:focus { outline:none; border-color:var(--accent); box-shadow:0 0 0 3px rgba(56,189,248,.22); }
+    input[type=text], input[type=number], select { background:var(--field); border-color:var(--line); color:var(--text); font-family:inherit; transition:border-color .2s, box-shadow .2s; }
+    input[type=text]:focus, input[type=number]:focus, select:focus { outline:none; border-color:var(--accent); box-shadow:0 0 0 3px rgba(56,189,248,.22); }
     input::placeholder { color:var(--muted); }
     button, label[for=imageInput] { transition:transform .15s, filter .15s, box-shadow .2s, background-color .2s, border-color .2s; }
     button:not(:disabled):hover, label[for=imageInput]:hover { transform:translateY(-1px); filter:brightness(1.12); }
@@ -72,7 +72,7 @@
   </style>
 </head>
 <body class="min-h-screen p-4">
-  <div class="max-w-4xl mx-auto space-y-4">
+  <div class="max-w-5xl mx-auto space-y-4">
     <div class="flex items-center justify-between gap-2">
       <div class="flex items-center gap-3 min-w-0">
         <h1 class="text-xl font-bold">Dashboard รายการอุปกรณ์</h1>
@@ -106,19 +106,18 @@
       <span id="statusText"></span>
     </div>
 
-    <!-- กล่องสรุปตัวเลขใหญ่ๆ ด้านบน -->
     <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
       <div class="panel stat-card rounded-xl p-4">
         <div class="text-xs text-slate-400">รายการทั้งหมด</div>
         <div id="statTotal" class="mt-1 text-3xl font-bold text-sky-400">0</div>
       </div>
       <div class="panel stat-card rounded-xl p-4">
-        <div class="text-xs text-slate-400">มีรูปภาพแล้ว</div>
-        <div id="statWithImg" class="mt-1 text-3xl font-bold text-emerald-400">0</div>
+        <div class="text-xs text-slate-400">ยอดรวมจำนวนชิ้น</div>
+        <div id="statQty" class="mt-1 text-3xl font-bold text-emerald-400">0</div>
       </div>
       <div class="panel stat-card rounded-xl p-4">
-        <div class="text-xs text-slate-400">ยังไม่มีรูป</div>
-        <div id="statNoImg" class="mt-1 text-3xl font-bold text-amber-400">0</div>
+        <div class="text-xs text-slate-400">มีรูปภาพแล้ว</div>
+        <div id="statWithImg" class="mt-1 text-3xl font-bold text-amber-300">0</div>
       </div>
       <div class="panel stat-card rounded-xl p-4">
         <div class="text-xs text-slate-400">จำนวนชนิดอุปกรณ์</div>
@@ -141,6 +140,7 @@
               <th class="p-2">รหัสอุปกรณ์</th>
               <th class="p-2">ชื่อ</th>
               <th class="p-2">ชนิด</th>
+              <th class="p-2 text-center">จำนวน</th>
               <th class="p-2">รูปภาพ</th>
               <th class="p-2">หมายเหตุ</th>
               <th class="p-2 w-12 text-right"></th>
@@ -159,11 +159,12 @@
         <button id="closeFormBtn" type="button" aria-label="ปิดหน้าต่าง" class="text-sm text-slate-400 hover:text-white px-2 py-1 rounded">✕</button>
       </div>
 
-      <form id="itemForm" class="grid grid-cols-1 md:grid-cols-2 gap-3">
+      <form id="itemForm" class="grid grid-cols-1 md:grid-cols-3 gap-3">
         <input id="barcode" type="text" placeholder="รหัสอุปกรณ์" required class="border rounded-lg px-3 py-2 text-sm" />
         <input id="name" type="text" placeholder="ชื่อ" required class="border rounded-lg px-3 py-2 text-sm" />
+        <input id="qty" type="number" min="0" step="1" value="1" placeholder="จำนวน" required class="border rounded-lg px-3 py-2 text-sm" />
 
-        <div class="md:col-span-2 space-y-2">
+        <div class="md:col-span-3 space-y-2">
           <div class="flex gap-2">
             <select id="typeSelect" aria-label="ชนิดอุปกรณ์" class="flex-1 min-w-0 border rounded-lg px-3 py-2 text-sm"></select>
             <button type="button" id="toggleAddTypeBtn" class="bg-[#2f4258] text-sky-200 px-3 py-2 rounded-lg text-sm shrink-0">+ เพิ่มชนิด</button>
@@ -175,9 +176,9 @@
           <div id="customTypeChips" class="flex flex-wrap gap-1.5"></div>
         </div>
 
-        <input id="note" type="text" placeholder="หมายเหตุ" class="md:col-span-2 border rounded-lg px-3 py-2 text-sm" />
+        <input id="note" type="text" placeholder="หมายเหตุ" class="md:col-span-3 border rounded-lg px-3 py-2 text-sm" />
 
-        <div class="md:col-span-2 space-y-2">
+        <div class="md:col-span-3 space-y-2">
           <div class="flex flex-wrap items-center gap-2">
             <button id="cameraBtn" type="button" aria-label="ถ่ายรูป" title="ถ่ายรูป" class="h-11 w-11 rounded-lg bg-[#121d2b] border border-[#2f4258] text-xl hover:border-sky-400">📷</button>
             <label for="imageInput" aria-label="เลือกรูปจากเครื่อง" title="เลือกรูปจากเครื่อง" class="h-11 w-11 flex items-center justify-center cursor-pointer rounded-lg bg-[#121d2b] border border-[#2f4258] text-xl hover:border-sky-400">🖼️</label>
@@ -189,12 +190,12 @@
           <div id="imagePreviewWrap" class="hidden flex flex-wrap gap-3"></div>
         </div>
 
-        <div id="modalStatusMsg" class="hidden md:col-span-2 status-badge status-idle w-fit" role="alert">
+        <div id="modalStatusMsg" class="hidden md:col-span-3 status-badge status-idle w-fit" role="alert">
           <span class="status-dot"></span>
           <span id="modalStatusText"></span>
         </div>
 
-        <div class="md:col-span-2 flex gap-2 pt-2">
+        <div class="md:col-span-3 flex gap-2 pt-2">
           <button type="submit" id="saveBtn" class="flex-1 text-slate-900 font-semibold py-2 rounded-lg text-sm">บันทึกข้อมูล</button>
           <button type="button" id="cancelEditBtn" class="hidden bg-[#2f4258] text-slate-200 px-4 py-2 rounded-lg text-sm">ยกเลิก</button>
         </div>
@@ -245,12 +246,12 @@
     const statusMsg = $('statusMsg'), statusText = $('statusText');
     const modalStatusMsg = $('modalStatusMsg'), modalStatusText = $('modalStatusText');
     const tableBody = $('tableBody'), totalCount = $('totalCount'), searchInput = $('search');
-    const statTotal = $('statTotal'), statWithImg = $('statWithImg'), statNoImg = $('statNoImg'), statTypes = $('statTypes');
+    const statTotal = $('statTotal'), statQty = $('statQty'), statWithImg = $('statWithImg'), statTypes = $('statTypes');
     const typeFilter = $('typeFilter'), typeSelect = $('typeSelect'), customTypeChips = $('customTypeChips');
     const toggleAddTypeBtn = $('toggleAddTypeBtn'), addTypeRow = $('addTypeRow'), newTypeInput = $('newTypeInput'), saveTypeBtn = $('saveTypeBtn');
     const openFormBtn = $('openFormBtn'), closeFormBtn = $('closeFormBtn');
     const formModal = $('formModal'), formTitle = $('formTitle'), itemForm = $('itemForm');
-    const barcodeInput = $('barcode'), nameInput = $('name'), noteInput = $('note');
+    const barcodeInput = $('barcode'), nameInput = $('name'), qtyInput = $('qty'), noteInput = $('note');
     const imageInput = $('imageInput'), imageNameEl = $('imageName'), clearImageBtn = $('clearImageBtn');
     const imagePreviewWrap = $('imagePreviewWrap');
     const saveBtn = $('saveBtn'), cancelEditBtn = $('cancelEditBtn');
@@ -355,10 +356,15 @@
     function setModalStatus(text, type = 'idle') {
       const msg = String(text || '').trim();
       if (!msg) { modalStatusMsg.classList.add('hidden'); modalStatusText.textContent = ''; return; }
-      modalStatusText.textContent = msg; modalStatusMsg.className = `md:col-span-2 status-badge status-${type} w-fit`;
+      modalStatusText.textContent = msg; modalStatusMsg.className = `md:col-span-3 status-badge status-${type} w-fit`;
     }
     function escapeHtml(str) {
       return String(str || '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+    }
+    function normalizeQty(val) {
+      const n = Number(val);
+      if (!Number.isFinite(n) || n < 0) return 1;
+      return Math.floor(n);
     }
     function setFormOpen(open) {
       formModal.classList.toggle('is-open', open);
@@ -427,7 +433,7 @@
 
     function resetEditMode() {
       editingRow = null; formTitle.textContent = 'เพิ่มรายการอุปกรณ์'; saveBtn.textContent = 'บันทึกข้อมูล'; cancelEditBtn.classList.add('hidden');
-      itemForm.reset(); addTypeRow.classList.add('hidden'); newTypeInput.value = ''; syncTypeOptions(''); setAttachments([]); setModalStatus('');
+      itemForm.reset(); qtyInput.value = '1'; addTypeRow.classList.add('hidden'); newTypeInput.value = ''; syncTypeOptions(''); setAttachments([]); setModalStatus('');
     }
     function closeForm() { resetEditMode(); setFormOpen(false); }
     openFormBtn.addEventListener('click', () => { resetEditMode(); setFormOpen(true); });
@@ -435,35 +441,36 @@
     formModal.addEventListener('click', (e) => { if (e.target === formModal) closeForm(); });
     cancelEditBtn.addEventListener('click', () => { closeForm(); setStatus('ยกเลิกการแก้ไขแล้ว', 'idle'); });
 
-    function updateSummaryStats() {
-      const all = Array.isArray(items) ? items : [];
+    function updateSummaryStats(all) {
       const withImg = all.filter(i => Array.isArray(i?.driveIds) && i.driveIds.length > 0).length;
-      const noImg = all.length - withImg;
+      const totalQty = all.reduce((sum, i) => sum + normalizeQty(i?.qty), 0);
       const uniqueTypes = new Set(all.map(i => String(i?.type || '').trim()).filter(Boolean)).size;
       statTotal.textContent = all.length;
+      statQty.textContent = totalQty;
       statWithImg.textContent = withImg;
-      statNoImg.textContent = noImg;
       statTypes.textContent = uniqueTypes;
     }
 
     function renderTable() {
-      updateSummaryStats();
+      const all = Array.isArray(items) ? items : [];
+      updateSummaryStats(all);
       const q = (searchInput.value || '').trim().toLowerCase();
       const selectedType = typeFilter.value;
-      const filtered = (Array.isArray(items) ? items : []).filter(i => {
+      const filtered = all.filter(i => {
         const matchType = !selectedType || String(i?.type || '').trim() === selectedType;
-        const matchQuery = [i?.barcode, i?.name, i?.type, i?.note].some(v => String(v || '').toLowerCase().includes(q));
+        const matchQuery = [i?.barcode, i?.name, i?.type, i?.note, String(i?.qty ?? '')].some(v => String(v || '').toLowerCase().includes(q));
         return matchType && matchQuery;
       });
       totalCount.textContent = `ทั้งหมด: ${filtered.length}`;
       tableBody.innerHTML = filtered.map((i, idx) => {
         const rowNum = i?.row || (idx + 2);
+        const qty = normalizeQty(i?.qty);
         const ids = Array.isArray(i?.driveIds) ? i.driveIds : [];
         const imgCell = ids.length
           ? `<div class="flex gap-1">${ids.map((id, n) => `<button type="button" class="row-img-btn shrink-0 rounded border border-sky-400/50 bg-[#121d2b] px-2 py-1 text-xs text-sky-300" data-file-id="${escapeHtml(id)}">รูป ${n + 1}</button>`).join('')}</div>`
           : `<span class="text-xs text-slate-500">-</span>`;
         const typeBadge = i?.type ? `<span class="inline-block rounded-full bg-[#22334a] border border-[#2f4258] px-2.5 py-0.5 text-xs text-sky-200">${escapeHtml(i.type)}</span>` : `<span class="text-xs text-slate-500">-</span>`;
-        return `<tr class="border-b" data-row="${rowNum}"><td class="p-2">${escapeHtml(i?.barcode)}</td><td class="p-2">${escapeHtml(i?.name)}</td><td class="p-2">${typeBadge}</td><td class="p-2">${imgCell}</td><td class="p-2">${escapeHtml(i?.note)}</td><td class="p-2 text-right"><button type="button" class="row-menu-btn px-2 py-1 rounded hover:bg-[#2f4258]">⋮</button></td></tr>`;
+        return `<tr class="border-b" data-row="${rowNum}"><td class="p-2">${escapeHtml(i?.barcode)}</td><td class="p-2">${escapeHtml(i?.name)}</td><td class="p-2">${typeBadge}</td><td class="p-2 text-center font-semibold text-emerald-300">${qty}</td><td class="p-2">${imgCell}</td><td class="p-2">${escapeHtml(i?.note)}</td><td class="p-2 text-right"><button type="button" class="row-menu-btn px-2 py-1 rounded hover:bg-[#2f4258]">⋮</button></td></tr>`;
       }).join('');
     }
 
@@ -547,7 +554,7 @@
     floatingEditBtn.addEventListener('click', async () => {
       const rowNum = activeMenuRow; closeFloatingMenu(); if (!rowNum) return;
       const item = items.find((x, idx) => (x?.row || (idx + 2)) === rowNum); if (!item) return;
-      editingRow = rowNum; barcodeInput.value = item.barcode || ''; nameInput.value = item.name || ''; noteInput.value = item.note || '';
+      editingRow = rowNum; barcodeInput.value = item.barcode || ''; nameInput.value = item.name || ''; qtyInput.value = String(normalizeQty(item.qty)); noteInput.value = item.note || '';
       syncTypeOptions(item.type || '');
       const names = String(item.imageName || '').split('|');
       const ids = Array.isArray(item.driveIds) ? item.driveIds : [];
@@ -594,6 +601,7 @@
         row: targetRow || undefined,
         barcode: barcodeInput.value.trim(),
         name: nameInput.value.trim(),
+        qty: normalizeQty(qtyInput.value),
         type: selectedType,
         note: noteInput.value.trim(),
         images: attached.map(a => a.fileId || a.data),
@@ -618,7 +626,7 @@
     $('gifSlot').addEventListener('click', () => { $('gifUrlRow').classList.add('hidden'); gifPanel.classList.toggle('hidden'); });
     $('gifLinkChoiceBtn').addEventListener('click', () => { $('gifUrlRow').classList.remove('hidden'); gifUrl.focus(); });
     $('gifUrlBtn').addEventListener('click', () => { const u = gifUrl.value.trim(); if (/^https:\/\//i.test(u)) { saveGif(u); gifUrl.value = ''; } });
-    $('gifRemoveBtn').addEventListener('click', () => { gifDecor.removeAttribute('src'); gifDecor.classList.add('hidden'); gifPlaceholder.classList.add('hidden'); gifPanel.classList.add('hidden'); });
+    $('gifRemoveBtn').addEventListener('click', () => { gifDecor.removeAttribute('src'); gifDecor.classList.add('hidden'); gifPlaceholder.classList.remove('hidden'); gifPanel.classList.add('hidden'); });
     gifInput.addEventListener('change', () => { const f = gifInput.files[0]; gifInput.value = ''; if (!f) return; const r = new FileReader(); r.onload = () => saveGif(r.result); r.readAsDataURL(f); });
 
     syncTypeOptions(); renderTable(); loadData();
