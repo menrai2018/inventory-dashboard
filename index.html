@@ -416,13 +416,33 @@
 
     function jsonp(url, timeoutMs = 30000) {
       return new Promise((resolve, reject) => {
-        const cb = 'cb_' + Date.now() + '_' + Math.floor(Math.random() * 999);
+        const cb = 'cb_' + Date.now() + '_' + Math.floor(Math.random() * 9999);
         const s = document.createElement('script');
-        const timer = setTimeout(() => { cleanup(); reject(new Error('timeout')); }, timeoutMs);
-        function cleanup() { clearTimeout(timer); delete window[cb]; s.remove(); }
-        window[cb] = (data) => { cleanup(); resolve(data); };
-        s.src = url + (url.includes('?') ? '&' : '?') + 'callback=' + cb;
-        s.onerror = () => { cleanup(); reject(new Error('jsonp failed')); };
+        let settled = false;
+        const timer = setTimeout(() => {
+          if (settled) return;
+          settled = true;
+          cleanup();
+          reject(new Error('timeout'));
+        }, timeoutMs);
+        function cleanup() {
+          clearTimeout(timer);
+          try { delete window[cb]; } catch {}
+          s.remove();
+        }
+        window[cb] = (data) => {
+          if (settled) return;
+          settled = true;
+          cleanup();
+          resolve(data);
+        };
+        s.src = url + (url.includes('?') ? '&' : '?') + 'callback=' + cb + '&_t=' + Date.now();
+        s.onerror = () => {
+          if (settled) return;
+          settled = true;
+          cleanup();
+          reject(new Error('jsonp failed'));
+        };
         document.body.appendChild(s);
       });
     }
@@ -527,7 +547,7 @@
     function escapeHtml(str) {
       return String(str || '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
     }
-    function normalizeQty(val, fallback = 1) {
+    function normalizeQty(val, fallback = 0) {
       const n = Number(val);
       if (!Number.isFinite(n) || n < 0) return fallback;
       return Math.floor(n);
@@ -550,7 +570,7 @@
     async function openDetailModal(rowNum) {
       const item = items.find((x, idx) => (x?.row || (idx + 2)) === rowNum); if (!item) return;
       detailRowNum = rowNum;
-      const totalQty = normalizeQty(item.qty, 1);
+      const totalQty = normalizeQty(item.qty, 0);
       const curName = String(item.name || '').trim();
       const curType = String(item.type || '').trim();
       const targetBarcode = normalizeBarcode(item.barcode);
@@ -625,7 +645,7 @@
       $('detailOtherTypeWrap').classList.toggle('hidden', otherTypesRows.length === 0);
       $('detailTypeBreakdown').innerHTML = otherTypesRows.map(o =>
         `<button type="button" data-open-detail-row="${o.row}" class="rounded-lg border border-amber-300 bg-amber-50 px-3 py-1.5 text-xs font-medium text-amber-900 hover:bg-amber-100 num-col">
-          ${escapeHtml(o.type || 'ไม่ระบุชนิด')} · ${normalizeQty(o.qty, 1)} ชิ้น
+          ${escapeHtml(o.type || 'ไม่ระบุชนิด')} · ${normalizeQty(o.qty, 0)} ชิ้น
         </button>`
       ).join('');
 
@@ -710,13 +730,13 @@
 
     async function startEditRow(rowNum) {
       const item = items.find((x, idx) => (x?.row || (idx + 2)) === rowNum); if (!item) return;
-      editingRow = rowNum; barcodeInput.value = item.barcode || ''; nameInput.value = item.name || ''; qtyInput.value = String(normalizeQty(item.qty, 1)); noteInput.value = item.note || '';
+      editingRow = rowNum; barcodeInput.value = item.barcode || ''; nameInput.value = item.name || ''; qtyInput.value = String(normalizeQty(item.qty, 0)); noteInput.value = item.note || '';
       syncTypeOptions(item.type || '');
       const names = String(item.imageName || '').split('|'); const ids = Array.isArray(item.driveIds) ? item.driveIds : [];
       const loaded = await Promise.all(ids.map(async (id, n) => { try { return { data: await fetchDriveDataUrl(id), name: names[n] || '', fileId: id }; } catch { return { data: '', name: names[n] || '', fileId: id }; } }));
       setAttachments(loaded);
       formTitle.textContent = `แก้ไขรายการ (แถวที่ ${rowNum})`;
-      formTargetInfo.textContent = `กำลังแก้ไขแถวที่ ${rowNum} · ${item.barcode || '-'} · ${item.name || '-'} · ชนิด: ${item.type || '-'} · คงเหลือ ${normalizeQty(item.qty, 1)} ชิ้น`;
+      formTargetInfo.textContent = `กำลังแก้ไขแถวที่ ${rowNum} · ${item.barcode || '-'} · ${item.name || '-'} · ชนิด: ${item.type || '-'} · คงเหลือ ${normalizeQty(item.qty, 0)} ชิ้น`;
       formTargetInfo.classList.remove('hidden');
       saveBtn.textContent = 'อัปเดตข้อมูล'; cancelEditBtn.classList.remove('hidden'); setFormOpen(true);
     }
@@ -725,23 +745,23 @@
 
     function updateSummaryStats(all) {
       const withImg = all.filter(i => Array.isArray(i?.driveIds) && i.driveIds.length > 0).length;
-      const totalQty = all.reduce((sum, i) => sum + normalizeQty(i?.qty, 1), 0);
+      const totalQty = all.reduce((sum, i) => sum + normalizeQty(i?.qty, 0), 0);
       const uniqueTypes = new Set(all.map(i => String(i?.type || '').trim()).filter(Boolean)).size;
       statTotal.textContent = all.length; statQty.textContent = totalQty; statWithImg.textContent = withImg; statTypes.textContent = uniqueTypes;
     }
 
     function renderTable() {
-      const all = Array.isArray(items) ? items : []; updateSummaryStats(all.filter(i => normalizeQty(i?.qty, 1) > 0));
+      const all = (Array.isArray(items) ? items : []).filter(i => normalizeQty(i?.qty, 0) > 0);
+      updateSummaryStats(all);
       const q = (searchInput.value || '').trim().toLowerCase(); const selectedType = typeFilter.value;
       const filtered = all.filter(i => {
-        if (normalizeQty(i?.qty, 1) === 0) return false; // เบิกหมดแล้วไม่ต้องแสดง
         const matchType = !selectedType || String(i?.type || '').trim() === selectedType;
         const matchQuery = [i?.barcode, i?.name, i?.type, i?.note, String(i?.qty ?? '')].some(v => String(v || '').toLowerCase().includes(q));
         return matchType && matchQuery;
       });
       totalCount.textContent = `ทั้งหมด: ${filtered.length}`;
       tableBody.innerHTML = filtered.map((i, idx) => {
-        const rowNum = i?.row || (idx + 2); const qty = normalizeQty(i?.qty, 1); const ids = Array.isArray(i?.driveIds) ? i.driveIds : [];
+        const rowNum = i?.row || (idx + 2); const qty = normalizeQty(i?.qty, 0); const ids = Array.isArray(i?.driveIds) ? i.driveIds : [];
         const imgCell = ids.length ? `<div class="flex gap-1">${ids.map((id, n) => `<button type="button" class="row-img-btn shrink-0 rounded border border-sky-500/40 bg-sky-50 px-2 py-1 text-xs font-medium text-sky-700" data-file-id="${escapeHtml(id)}">รูป ${n + 1}</button>`).join('')}</div>` : `<span class="text-xs text-slate-400">-</span>`;
         const typeBadge = i?.type ? `<span class="inline-block rounded-full bg-slate-100 border border-slate-300 px-2.5 py-0.5 text-xs text-slate-700">${escapeHtml(i.type)}</span>` : `<span class="text-xs text-slate-400">-</span>`;
         return `<tr class="border-b" data-row="${rowNum}"><td class="p-2">${escapeHtml(i?.barcode)}</td><td class="p-2">${escapeHtml(i?.name)}</td><td class="p-2">${typeBadge}</td><td class="p-2 text-center font-semibold text-emerald-700 num-col">${qty}</td><td class="p-2">${imgCell}</td><td class="p-2">${escapeHtml(i?.note)}</td><td class="p-2 text-xs whitespace-nowrap num-col">${escapeHtml(i?.addedAt || '-')}</td><td class="p-2 text-xs whitespace-nowrap num-col">${escapeHtml(i?.lastOutAt || '-')}</td><td class="p-2 text-right"><button type="button" class="row-menu-btn px-2 py-1 rounded hover:bg-slate-200 text-slate-700">⋮</button></td></tr>`;
@@ -821,10 +841,13 @@
         const data = await jsonp(API_URL);
         if (Array.isArray(data)) {
           items = data; serverInLogs = []; serverOutLogs = [];
+        } else if (data && Array.isArray(data.items)) {
+          items = data.items;
+          serverInLogs = Array.isArray(data.inLogs) ? data.inLogs : [];
+          serverOutLogs = Array.isArray(data.outLogs) ? data.outLogs : [];
         } else {
-          items = Array.isArray(data?.items) ? data.items : [];
-          serverInLogs = Array.isArray(data?.inLogs) ? data.inLogs : [];
-          serverOutLogs = Array.isArray(data?.outLogs) ? data.outLogs : [];
+          setStatus('ข้อมูลที่ได้จากเซิร์ฟเวอร์ไม่ตรงรูปแบบ', 'err');
+          return;
         }
         syncTypeOptions(); renderTable(); setStatus('', 'idle');
       } catch (err) { setStatus('โหลดข้อมูลไม่สำเร็จ: ' + err.message, 'err'); }
@@ -843,7 +866,7 @@
         if (!isEdit) {
           const dupIndex = items.findIndex(x => makeGroupKey(x?.barcode, x?.type) === makeGroupKey(barcodeVal, selectedType));
           appendBarcodeHistory({ barcode: barcodeVal, name: nameVal, type: selectedType, qty: qtyVal, note: noteVal, merged: dupIndex >= 0 });
-          if (dupIndex >= 0) { items[dupIndex] = { ...items[dupIndex], qty: normalizeQty(items[dupIndex].qty, 1) + qtyVal }; syncTypeOptions(); renderTable(); closeForm(); setStatus(`พบรหัสและชนิดเดียวกัน รวมเข้าแถวเดิมและเพิ่มจำนวน +${qtyVal} แล้ว`, 'ok'); }
+          if (dupIndex >= 0) { items[dupIndex] = { ...items[dupIndex], qty: normalizeQty(items[dupIndex].qty, 0) + qtyVal }; syncTypeOptions(); renderTable(); closeForm(); setStatus(`พบรหัสและชนิดเดียวกัน รวมเข้าแถวเดิมและเพิ่มจำนวน +${qtyVal} แล้ว`, 'ok'); }
           else { closeForm(); setStatus('บันทึกแล้ว', 'ok'); }
         } else { closeForm(); setStatus('อัปเดตแล้ว', 'ok'); }
         setTimeout(loadData, 2000);
@@ -877,7 +900,7 @@
         };
         addSheet('สต็อกปัจจุบัน', [
           ['รหัสอุปกรณ์', 'ชื่อ', 'ชนิด', 'จำนวน', 'หมายเหตุ', 'เวลาที่เพิ่ม', 'เวลาเบิกล่าสุด'],
-          ...data.map(i => [i.barcode, i.name, i.type, normalizeQty(i.qty, 1), i.note, i.addedAt || '', i.lastOutAt || ''])
+          ...data.map(i => [i.barcode, i.name, i.type, normalizeQty(i.qty, 0), i.note, i.addedAt || '', i.lastOutAt || ''])
         ]);
         addSheet('ประวัติรับเข้า', report.inLog);
         addSheet('ประวัติเบิกออก', report.outLog);
@@ -896,7 +919,6 @@
     syncTypeOptions(); renderTable(); loadData();
   </script>
 <script>
-  // ส่วนเสริม: แก้ไขทีละรายการในหน้ารายละเอียด
   floatingEditBtn.classList.add('hidden');
 
   const originalOpenDetail = openDetailModal;
@@ -914,7 +936,7 @@
       btn.className = 'text-xs text-sky-700 border border-slate-300 rounded px-2 py-1';
       btn.onclick = async () => {
         if (!isMain) return editSubItem(rowNum, tr);
-        closeDetail();                 // รายการหลัก: เปิดฟอร์มแก้ไขเต็ม
+        closeDetail();
         await startEditRow(rowNum);
       };
       tr.insertCell().appendChild(btn);
@@ -966,9 +988,8 @@
       const first = list.find(same);
       if (!first) { alert('ไม่พบรายการนี้ในประวัติของเครื่องนี้'); return; }
 
-      // ถ้าจำนวนเปลี่ยน ให้ปรับยอดรวมในชีตด้วย
       if (qty !== oldQty) {
-        const total = normalizeQty(item.qty, 1) + qty - oldQty;
+        const total = normalizeQty(item.qty, 0) + qty - oldQty;
         try {
           await fetch(API_URL, {
             method: 'POST', mode: 'no-cors',
