@@ -22,6 +22,8 @@
       background:linear-gradient(90deg,#38bdf8,#64748b,#38bdf8); background-size:200% 100%; animation:flow 4s linear infinite; }
     .panel { background:linear-gradient(180deg,#1d2a3c,var(--panel)); border:1px solid var(--line);
       box-shadow:0 16px 40px rgba(2,8,20,.45), inset 0 1px 0 rgba(186,230,253,.08); }
+    .stat-card { transition:transform .15s, border-color .2s; }
+    .stat-card:hover { transform:translateY(-2px); border-color:rgba(56,189,248,.55); }
     input[type=text], select { background:var(--field); border-color:var(--line); color:var(--text); font-family:inherit; transition:border-color .2s, box-shadow .2s; }
     input[type=text]:focus, select:focus { outline:none; border-color:var(--accent); box-shadow:0 0 0 3px rgba(56,189,248,.22); }
     input::placeholder { color:var(--muted); }
@@ -102,6 +104,26 @@
     <div id="statusMsg" class="hidden status-badge status-idle" role="status">
       <span class="status-dot"></span>
       <span id="statusText"></span>
+    </div>
+
+    <!-- กล่องสรุปตัวเลขใหญ่ๆ ด้านบน -->
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+      <div class="panel stat-card rounded-xl p-4">
+        <div class="text-xs text-slate-400">รายการทั้งหมด</div>
+        <div id="statTotal" class="mt-1 text-3xl font-bold text-sky-400">0</div>
+      </div>
+      <div class="panel stat-card rounded-xl p-4">
+        <div class="text-xs text-slate-400">มีรูปภาพแล้ว</div>
+        <div id="statWithImg" class="mt-1 text-3xl font-bold text-emerald-400">0</div>
+      </div>
+      <div class="panel stat-card rounded-xl p-4">
+        <div class="text-xs text-slate-400">ยังไม่มีรูป</div>
+        <div id="statNoImg" class="mt-1 text-3xl font-bold text-amber-400">0</div>
+      </div>
+      <div class="panel stat-card rounded-xl p-4">
+        <div class="text-xs text-slate-400">จำนวนชนิดอุปกรณ์</div>
+        <div id="statTypes" class="mt-1 text-3xl font-bold text-indigo-300">0</div>
+      </div>
     </div>
 
     <div class="panel rounded-xl p-4 space-y-3">
@@ -223,6 +245,7 @@
     const statusMsg = $('statusMsg'), statusText = $('statusText');
     const modalStatusMsg = $('modalStatusMsg'), modalStatusText = $('modalStatusText');
     const tableBody = $('tableBody'), totalCount = $('totalCount'), searchInput = $('search');
+    const statTotal = $('statTotal'), statWithImg = $('statWithImg'), statNoImg = $('statNoImg'), statTypes = $('statTypes');
     const typeFilter = $('typeFilter'), typeSelect = $('typeSelect'), customTypeChips = $('customTypeChips');
     const toggleAddTypeBtn = $('toggleAddTypeBtn'), addTypeRow = $('addTypeRow'), newTypeInput = $('newTypeInput'), saveTypeBtn = $('saveTypeBtn');
     const openFormBtn = $('openFormBtn'), closeFormBtn = $('closeFormBtn');
@@ -412,7 +435,19 @@
     formModal.addEventListener('click', (e) => { if (e.target === formModal) closeForm(); });
     cancelEditBtn.addEventListener('click', () => { closeForm(); setStatus('ยกเลิกการแก้ไขแล้ว', 'idle'); });
 
+    function updateSummaryStats() {
+      const all = Array.isArray(items) ? items : [];
+      const withImg = all.filter(i => Array.isArray(i?.driveIds) && i.driveIds.length > 0).length;
+      const noImg = all.length - withImg;
+      const uniqueTypes = new Set(all.map(i => String(i?.type || '').trim()).filter(Boolean)).size;
+      statTotal.textContent = all.length;
+      statWithImg.textContent = withImg;
+      statNoImg.textContent = noImg;
+      statTypes.textContent = uniqueTypes;
+    }
+
     function renderTable() {
+      updateSummaryStats();
       const q = (searchInput.value || '').trim().toLowerCase();
       const selectedType = typeFilter.value;
       const filtered = (Array.isArray(items) ? items : []).filter(i => {
@@ -425,7 +460,7 @@
         const rowNum = i?.row || (idx + 2);
         const ids = Array.isArray(i?.driveIds) ? i.driveIds : [];
         const imgCell = ids.length
-          ? `<div class="flex gap-1">${ids.map((id, n) => `<button type="button" class="row-img-btn shrink-0 rounded border border-[#2f4258] bg-[#121d2b] px-2 py-1 text-xs text-sky-300" data-file-id="${escapeHtml(id)}">รูป ${n + 1}</button>`).join('')}</div>`
+          ? `<div class="flex gap-1">${ids.map((id, n) => `<button type="button" class="row-img-btn shrink-0 rounded border border-sky-400/50 bg-[#121d2b] px-2 py-1 text-xs text-sky-300" data-file-id="${escapeHtml(id)}">รูป ${n + 1}</button>`).join('')}</div>`
           : `<span class="text-xs text-slate-500">-</span>`;
         const typeBadge = i?.type ? `<span class="inline-block rounded-full bg-[#22334a] border border-[#2f4258] px-2.5 py-0.5 text-xs text-sky-200">${escapeHtml(i.type)}</span>` : `<span class="text-xs text-slate-500">-</span>`;
         return `<tr class="border-b" data-row="${rowNum}"><td class="p-2">${escapeHtml(i?.barcode)}</td><td class="p-2">${escapeHtml(i?.name)}</td><td class="p-2">${typeBadge}</td><td class="p-2">${imgCell}</td><td class="p-2">${escapeHtml(i?.note)}</td><td class="p-2 text-right"><button type="button" class="row-menu-btn px-2 py-1 rounded hover:bg-[#2f4258]">⋮</button></td></tr>`;
@@ -583,7 +618,7 @@
     $('gifSlot').addEventListener('click', () => { $('gifUrlRow').classList.add('hidden'); gifPanel.classList.toggle('hidden'); });
     $('gifLinkChoiceBtn').addEventListener('click', () => { $('gifUrlRow').classList.remove('hidden'); gifUrl.focus(); });
     $('gifUrlBtn').addEventListener('click', () => { const u = gifUrl.value.trim(); if (/^https:\/\//i.test(u)) { saveGif(u); gifUrl.value = ''; } });
-    $('gifRemoveBtn').addEventListener('click', () => { gifDecor.removeAttribute('src'); gifDecor.classList.add('hidden'); gifPlaceholder.classList.remove('hidden'); gifPanel.classList.add('hidden'); });
+    $('gifRemoveBtn').addEventListener('click', () => { gifDecor.removeAttribute('src'); gifDecor.classList.add('hidden'); gifPlaceholder.classList.add('hidden'); gifPanel.classList.add('hidden'); });
     gifInput.addEventListener('change', () => { const f = gifInput.files[0]; gifInput.value = ''; if (!f) return; const r = new FileReader(); r.onload = () => saveGif(r.result); r.readAsDataURL(f); });
 
     syncTypeOptions(); renderTable(); loadData();
